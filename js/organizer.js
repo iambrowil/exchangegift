@@ -99,7 +99,7 @@ async function refreshOrganizer() {
     startDrawBtn.textContent = 'Drawing Completed';
     lockEventBtn.disabled = event.event_status === 'locked';
     lockEventBtn.textContent = event.event_status === 'locked' ? 'Event Locked' : 'Lock Event';
-    drawSummary.textContent = `All ${activeList.length} participants have valid 1-to-1 Secret Santa assignments. ${viewedCount} of ${activeList.length} have spun the Lucky Wheel.`;
+    drawSummary.textContent = `All ${activeList.length} participants have 1 unique Secret Santa assignment with zero overlaps. ${viewedCount} of ${activeList.length} have viewed their match.`;
   } else {
     startDrawBtn.disabled = activeList.length < 2;
     startDrawBtn.textContent = 'Start Official Drawing';
@@ -144,7 +144,7 @@ async function refreshOrganizer() {
               ${p.has_completed_wishlist ? 'Completed' : 'Incomplete'}
             </span>
           </td>
-          <td>${p.has_viewed_assignment ? 'Revealed' : 'Waiting'}</td>
+          <td>${p.has_viewed_assignment ? 'Seen' : 'Waiting'}</td>
           <td>
             <div style="display:flex;flex-wrap:wrap;gap:6px;">
               <button type="button" class="btn btn-outline btn-sm" data-edit-name="${escapeAttr(p.id)}">Edit Name</button>
@@ -343,8 +343,8 @@ document.getElementById('start-draw-btn')?.addEventListener('click', () => {
   modalTitle.textContent = 'Start Official Secret Santa Drawing?';
   modalBody.innerHTML = `
     <p style="color:var(--text-muted);margin-bottom:18px;">
-      This will atomically match all <strong>${activeCount} active participants</strong> in a fair 1-to-1 Secret Santa ring.
-      Once drawn, Wishers can spin the Lucky Wheel and participants cannot be removed.
+      This assigns <strong>1 unique Wisher per participant</strong> across all <strong>${activeCount} active participants</strong> with zero overlaps or self-matches.
+      Their assigned Wisher will appear on their account immediately.
     </p>
     <div style="display:flex;justify-content:flex-end;gap:10px;">
       <button type="button" class="btn btn-outline" id="cancel-draw-modal">Cancel</button>
@@ -358,7 +358,7 @@ document.getElementById('start-draw-btn')?.addEventListener('click', () => {
       const res = await db.startOfficialDrawing();
       closeModal();
       soundFX.playFanfare();
-      showSuccess(`Official drawing complete! ${res.assignedCount} Secret Santa matches are locked and ready for the Lucky Wheel.`);
+      showSuccess(`Official drawing complete! ${res.assignedCount} unique 1-to-1 Secret Santa matches are now live on every participant's account.`);
       refreshOrganizer();
     } catch (err) {
       closeModal();

@@ -25,10 +25,22 @@ function generateDerangement(ids: string[]): Array<{ giver_id: string; recipient
     recipients[j] = tmp;
   }
 
-  return ids.map((giverId, idx) => ({
+  const pairs = ids.map((giverId, idx) => ({
     giver_id: giverId,
     recipient_id: recipients[idx],
   }));
+
+  const giverSet = new Set(pairs.map((p) => p.giver_id));
+  const recipientSet = new Set(pairs.map((p) => p.recipient_id));
+  if (
+    giverSet.size !== n ||
+    recipientSet.size !== n ||
+    pairs.some((p) => p.giver_id === p.recipient_id)
+  ) {
+    throw new Error("Draw validation failed: overlapping or self-assignment detected.");
+  }
+
+  return pairs;
 }
 
 serve(async (req) => {

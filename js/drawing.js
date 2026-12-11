@@ -1,5 +1,7 @@
 /**
- * Secret Santa Kids — Lucky Wheel Animation, Confetti & Private Recipient Wishlist
+ * Secret Santa Kids — Assigned Wisher & Private Recipient Wishlist View
+ * Note: Official drawing is exclusively executed by Organizers in organizer.html.
+ * Once drawn, each participant automatically sees their unique 1-to-1 assigned Wisher here.
  */
 import { db } from './supabase.js';
 import {
@@ -24,66 +26,10 @@ document.getElementById('logout-btn')?.addEventListener('click', () => {
   window.location.href = 'login.html';
 });
 
-const WHEEL_COLORS = ['#E34E4E', '#176B50', '#FFD166', '#1D526B', '#C93B3B', '#12553F', '#E6A82E', '#246685'];
-
-const wheelEl = document.getElementById('wheel-spinner');
-const spinBtn = document.getElementById('spin-wheel-btn');
+const statusTitle = document.getElementById('stage-status-title');
 const wheelHint = document.getElementById('wheel-hint');
 
 let stageData = null;
-let wheelSlices = [];
-let currentRotation = 0;
-let isSpinning = false;
-
-function buildWheelSvg(slices) {
-  const n = slices.length;
-  const cx = 200;
-  const cy = 200;
-  const r = 196;
-  const sliceAngle = 360 / n;
-
-  const paths = slices
-    .map((person, i) => {
-      const startDeg = i * sliceAngle - 90;
-      const endDeg = (i + 1) * sliceAngle - 90;
-      const startRad = (startDeg * Math.PI) / 180;
-      const endRad = (endDeg * Math.PI) / 180;
-
-      const x1 = cx + r * Math.cos(startRad);
-      const y1 = cy + r * Math.sin(startRad);
-      const x2 = cx + r * Math.cos(endRad);
-      const y2 = cy + r * Math.sin(endRad);
-      const largeArc = sliceAngle > 180 ? 1 : 0;
-
-      const fill = WHEEL_COLORS[i % WHEEL_COLORS.length];
-      const textFill = fill === '#FFD166' ? '#102C3B' : '#FFFFFF';
-      const midAngle = i * sliceAngle + sliceAngle / 2;
-
-      const maxLen = n > 18 ? 8 : 11;
-      const label = person.display_name.length > maxLen ? `${person.display_name.slice(0, maxLen - 1)}…` : person.display_name;
-      const fontSize = n > 24 ? 10 : n > 14 ? 12 : n > 8 ? 14 : 17;
-
-      return `
-        <g>
-          <path d="M ${cx} ${cy} L ${x1.toFixed(2)} ${y1.toFixed(2)} A ${r} ${r} 0 ${largeArc} 1 ${x2.toFixed(2)} ${y2.toFixed(2)} Z"
-                fill="${fill}" stroke="#FFF8E9" stroke-width="2" />
-          <g transform="rotate(${midAngle} ${cx} ${cy})">
-            <text x="${cx}" y="${cy - 122}" text-anchor="middle" dominant-baseline="middle"
-                  fill="${textFill}" font-family="Fredoka, sans-serif" font-weight="700" font-size="${fontSize}">
-              ${escapeHtml(label)}
-            </text>
-          </g>
-        </g>
-      `;
-    })
-    .join('');
-
-  wheelEl.innerHTML = `
-    <svg viewBox="0 0 400 400" width="100%" height="100%" aria-hidden="true">
-      ${paths}
-    </svg>
-  `;
-}
 
 function launchConfetti() {
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -94,9 +40,9 @@ function launchConfetti() {
   canvas.height = window.innerHeight;
 
   const colors = ['#E34E4E', '#176B50', '#FFD166', '#FFF8E9', '#63B3ED'];
-  const particles = Array.from({ length: 95 }, () => ({
+  const particles = Array.from({ length: 85 }, () => ({
     x: Math.random() * canvas.width,
-    y: -20 - Math.random() * 140,
+    y: -20 - Math.random() * 120,
     w: 7 + Math.random() * 6,
     h: 5 + Math.random() * 7,
     vx: (Math.random() - 0.5) * 4,
@@ -121,7 +67,7 @@ function launchConfetti() {
       ctx.restore();
     });
     frames++;
-    if (frames < 170) {
+    if (frames < 160) {
       requestAnimationFrame(tick);
     } else {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -146,7 +92,7 @@ function renderRecipientWishlist(recipient, items, budget) {
       <div class="card" style="grid-column:1/-1;text-align:center;padding:32px;">
         <h3>No Wishlist Items Yet</h3>
         <p style="color:var(--text-muted);margin-top:8px;">
-          ${escapeHtml(recipient.display_name)} hasn't added wishes yet. Check back soon or surprise them with something fun within ${escapeHtml(budget)}!
+          ${escapeHtml(recipient.display_name)} hasn't added wishes yet. You can ask them anonymously in Secret Santa Chat or surprise them within ${escapeHtml(formattedBudget)}!
         </p>
       </div>
     `;
@@ -204,10 +150,10 @@ function renderRecipientWishlist(recipient, items, budget) {
 }
 
 function showRevealCard(recipient, budget) {
-  document.getElementById('reveal-kicker').textContent = 'Hooray! Your Secret Santa Match';
+  document.getElementById('reveal-kicker').textContent = 'Assigned by Party Organizers';
   document.getElementById('reveal-title').textContent = `You Got ${recipient.display_name}!`;
   document.getElementById('reveal-subtitle').textContent =
-    'Keep their name a secret until party day! Scroll down to check out their private wishlist.';
+    'Each participant receives 1 unique Wisher with zero overlaps. Keep their name a secret until party day!';
 
   const box = document.getElementById('reveal-person-box');
   box.style.display = 'block';
@@ -221,76 +167,7 @@ function showRevealCard(recipient, budget) {
   renderRecipientWishlist(recipient, stageData.recipientWishlist, formattedBudget);
 }
 
-function spinToPreassignedRecipient() {
-  if (isSpinning || !stageData?.drawActive || !stageData?.assignedRecipient) return;
-
-  const targetId = stageData.assignedRecipient.id;
-  const targetIndex = wheelSlices.findIndex((p) => p.id === targetId);
-  if (targetIndex < 0) return;
-
-  isSpinning = true;
-  spinBtn.disabled = true;
-  spinBtn.textContent = 'Spinning...';
-
-  const n = wheelSlices.length;
-  const sliceAngle = 360 / n;
-  const centerAngle = (targetIndex + 0.5) * sliceAngle;
-  // Exact rotation mod 360 that brings targetIndex's center under the 12 o'clock pointer
-  const desiredMod = (360 - centerAngle + 360) % 360;
-  const currentMod = ((currentRotation % 360) + 360) % 360;
-  const deltaMod = (desiredMod - currentMod + 360) % 360;
-  const fullSpins = 6 * 360;
-  const startRotation = currentRotation;
-  const targetRotation = startRotation + fullSpins + deltaMod;
-
-  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (reducedMotion) {
-    currentRotation = targetRotation;
-    wheelEl.style.transform = `rotate(${currentRotation}deg)`;
-    finishSpin();
-    return;
-  }
-
-  const duration = 4600;
-  const startTime = performance.now();
-  let lastSliceTick = -1;
-
-  function animate(now) {
-    const elapsed = now - startTime;
-    const t = Math.min(1, elapsed / duration);
-    // Quintic ease-out for dramatic slowing
-    const eased = 1 - Math.pow(1 - t, 5);
-    currentRotation = startRotation + (targetRotation - startRotation) * eased;
-    wheelEl.style.transform = `rotate(${currentRotation}deg)`;
-
-    const sliceTick = Math.floor(currentRotation / sliceAngle);
-    if (sliceTick !== lastSliceTick) {
-      lastSliceTick = sliceTick;
-      soundFX.playTick();
-    }
-
-    if (t < 1) {
-      requestAnimationFrame(animate);
-    } else {
-      finishSpin();
-    }
-  }
-
-  requestAnimationFrame(animate);
-}
-
-async function finishSpin() {
-  isSpinning = false;
-  await db.markAssignmentViewed();
-  soundFX.playFanfare();
-  launchConfetti();
-  showRevealCard(stageData.assignedRecipient, stageData.event.gift_budget);
-  spinBtn.disabled = false;
-  spinBtn.textContent = 'Replay Spin Animation';
-  wheelHint.textContent = `Locked in: ${stageData.assignedRecipient.display_name}. Spinning again replays the celebration for your same match.`;
-}
-
-async function initDrawPage() {
+async function initMatchPage() {
   try {
     stageData = await db.getDrawingStageData();
   } catch {
@@ -298,7 +175,7 @@ async function initDrawPage() {
     return;
   }
 
-  const { me, event, drawActive, wheelParticipants, hasViewedBefore, assignedRecipient } = stageData;
+  const { me, event, drawActive, hasViewedBefore, assignedRecipient } = stageData;
 
   document.getElementById('draw-event-name').textContent = event.name;
   document.getElementById('draw-wisher-name').textContent = me.display_name;
@@ -307,18 +184,14 @@ async function initDrawPage() {
     document.getElementById('mobile-org-tab').style.display = 'flex';
   }
 
-  const others = wheelParticipants.filter((p) => p.id !== me.id);
-  wheelSlices = others.length >= 2 ? others : wheelParticipants;
-  buildWheelSvg(wheelSlices);
-
   if (!drawActive || !assignedRecipient) {
-    spinBtn.disabled = true;
-    spinBtn.textContent = 'Draw Not Started Yet';
-    wheelHint.textContent = 'Once your party host starts the official Secret Santa drawing, you can spin the wheel here!';
-    document.getElementById('reveal-kicker').textContent = 'Waiting for Party Host';
-    document.getElementById('reveal-title').textContent = 'The Lucky Wheel Opens Soon!';
+    statusTitle.textContent = 'Waiting for Organizer Draw';
+    wheelHint.textContent =
+      'Only party organizers can trigger the Secret Santa drawing. Once an organizer completes the draw, your assigned Wisher will appear here automatically.';
+    document.getElementById('reveal-kicker').textContent = 'Pending Official Draw';
+    document.getElementById('reveal-title').textContent = 'Your Match Will Appear Here Soon!';
     document.getElementById('reveal-subtitle').textContent =
-      'While waiting for the official draw, make sure your wishlist has your favorite gift ideas.';
+      'While waiting for the organizers to run the draw, make sure your wishlist has your favorite gift ideas.';
     const waitActions = document.getElementById('waiting-actions');
     waitActions.style.display = 'flex';
     if (me.role === 'organizer') {
@@ -327,22 +200,16 @@ async function initDrawPage() {
     return;
   }
 
-  if (hasViewedBefore) {
-    // Immediately align wheel to the preassigned slice and display the recipient without changing anything
-    const idx = wheelSlices.findIndex((p) => p.id === assignedRecipient.id);
-    if (idx >= 0) {
-      const sliceAngle = 360 / wheelSlices.length;
-      currentRotation = (360 - (idx + 0.5) * sliceAngle + 360) % 360;
-      wheelEl.style.transform = `rotate(${currentRotation}deg)`;
-    }
-    showRevealCard(assignedRecipient, event.gift_budget);
-    spinBtn.textContent = 'Replay Spin Animation';
-    wheelHint.textContent = `Your Secret Santa recipient is ${assignedRecipient.display_name}. Refreshing or re-spinning always keeps this same match.`;
-  } else {
-    wheelHint.textContent = 'Tap SPIN THE WHEEL! to discover who your Secret Santa gift is for.';
-  }
+  statusTitle.textContent = 'Draw Complete · 1-to-1 Match Ready';
+  wheelHint.textContent = `The organizers completed the official drawing! ${assignedRecipient.display_name} is assigned exclusively to you (one match per participant, zero overlaps).`;
 
-  spinBtn.addEventListener('click', spinToPreassignedRecipient);
+  showRevealCard(assignedRecipient, event.gift_budget);
+
+  if (!hasViewedBefore) {
+    await db.markAssignmentViewed();
+    soundFX.playFanfare();
+    launchConfetti();
+  }
 }
 
-initDrawPage();
+initMatchPage();

@@ -214,12 +214,6 @@ function renderChat() {
     btn.classList.toggle('is-active', btn.getAttribute('data-chat-thread') === activeChatThread);
   });
 
-  if (activeChatThread === 'to_recipient' && !me.has_viewed_assignment) {
-    chatLockedBox.style.display = 'block';
-    chatThreadPanel.style.display = 'none';
-    return;
-  }
-
   chatLockedBox.style.display = 'none';
   chatThreadPanel.style.display = 'block';
 

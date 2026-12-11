@@ -61,10 +61,23 @@ export function generateDerangementIds(participantIds) {
     recipients[j] = tmp;
   }
 
-  return givers.map((giverId, idx) => ({
+  const pairs = givers.map((giverId, idx) => ({
     giver_id: giverId,
     recipient_id: recipients[idx]
   }));
+
+  // Strict invariant guard: 1 recipient per participant, zero overlaps, zero self-assignments
+  const giverSet = new Set(pairs.map((p) => p.giver_id));
+  const recipientSet = new Set(pairs.map((p) => p.recipient_id));
+  if (
+    giverSet.size !== n ||
+    recipientSet.size !== n ||
+    pairs.some((p) => p.giver_id === p.recipient_id)
+  ) {
+    throw new Error('Draw validation failed: overlapping or self-assignment detected.');
+  }
+
+  return pairs;
 }
 
 export function generateSafeAccessCode() {
@@ -779,7 +792,7 @@ class DemoAdapter {
       event: {
         id: eventId,
         name: eventName,
-        description: `Welcome to ${eventName}! Add your wishes and get ready to spin the Christmas Lucky Wheel.`,
+        description: `Welcome to ${eventName}! Add your wishes and check back once an organizer runs the Secret Santa draw.`,
         event_date: eventDate,
         venue,
         gift_budget: giftBudget,

@@ -23,7 +23,7 @@
         <nav class="desktop-nav" aria-label="Participant navigation">
           <a href="dashboard.html" class="nav-link is-active">Dashboard</a>
           <a href="wishlist.html" class="nav-link">My Wishlist</a>
-          <a href="draw.html" class="nav-link">Lucky Wheel</a>
+          <a href="draw.html" class="nav-link">My Match</a>
           <a href="social.html" class="nav-link">Socials</a>
           <a href="organizer.html" class="nav-link" id="desktop-org-link" style="display:none;">Host Console</a>
         </nav>
@@ -87,16 +87,16 @@
               <article class="action-tile">
                 <div>
                   <div class="meta-line">
-                    <span id="wheel-status-text">Lucky Wheel</span>
+                    <span id="wheel-status-text">Assigned Wisher</span>
                     <span class="meta-sep" aria-hidden="true">·</span>
                     <span>1-to-1 Match</span>
                   </div>
-                  <h3 style="margin-top:8px;">Christmas Lucky Wheel</h3>
+                  <h3 style="margin-top:8px;">My Secret Santa Match</h3>
                   <p style="color:var(--text-muted);font-size:0.93rem;margin-top:6px;">
-                    Spin the festive wheel once the host starts the draw to reveal your friend's wishlist.
+                    View the Wisher assigned to you once an organizer completes the official drawing.
                   </p>
                 </div>
-                <a href="draw.html" class="btn btn-primary" id="wheel-tile-btn">Go to Lucky Wheel</a>
+                <a href="draw.html" class="btn btn-primary" id="wheel-tile-btn">View My Match</a>
               </article>
             </section>
 
@@ -121,7 +121,7 @@
               <div class="section-kicker">Your Holiday Character</div>
               <h3 id="avatar-heading">Choose Your Avatar</h3>
               <p style="color:var(--text-muted);font-size:0.93rem;margin:4px 0 14px;">
-                Pick the character badge shown on the Lucky Wheel and your Secret Santa reveal card.
+                Pick the character badge shown on your profile, Party Socials, and Secret Santa match card.
               </p>
               <div class="avatar-picker-grid" id="avatar-picker-grid"></div>
             </section>
@@ -181,8 +181,8 @@
         <span>Wishlist</span>
       </a>
       <a href="draw.html" class="mobile-tab">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3v9l6.5 3.5"/></svg>
-        <span>Wheel</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="8" width="18" height="13" rx="2"/><path d="M12 8v13M3 12h18"/></svg>
+        <span>My Match</span>
       </a>
       <a href="social.html" class="mobile-tab">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
@@ -260,34 +260,26 @@
         const drawActions = document.getElementById('draw-status-actions');
         const wheelStatusText = document.getElementById('wheel-status-text');
 
-        if (!hasDrawn) {
-          drawHeading.textContent = 'Waiting for the Official Draw';
+        if (!hasDrawn || !recipient) {
+          drawHeading.textContent = 'Waiting for the Organizer Draw';
           drawCopy.textContent =
-            'Your party host has not started the Secret Santa drawing yet. Add your favorite wishes before the deadline so your match knows what you want!';
-          wheelStatusText.textContent = 'Opening Soon';
+            'Only party organizers can run the Secret Santa drawing. Add your favorite wishes before the deadline—your assigned Wisher will appear right here as soon as the draw runs!';
+          wheelStatusText.textContent = 'Waiting for Host';
           drawActions.innerHTML = `
             <a href="wishlist.html" class="btn btn-gold">Add Wishes Now</a>
-            <a href="draw.html" class="btn btn-ghost-dark">Preview Lucky Wheel</a>
+            <a href="social.html" class="btn btn-ghost-dark">Visit Party Socials</a>
           `;
-        } else if (!me.has_viewed_assignment) {
-          drawHeading.textContent = 'The Official Draw Is Live!';
-          drawCopy.textContent =
-            'Your Secret Santa match is locked in and waiting inside the Christmas Lucky Wheel. Spin the wheel to discover who you got!';
-          wheelStatusText.textContent = 'Ready to Spin';
-          drawActions.innerHTML = `
-            <a href="draw.html" class="btn btn-primary btn-lg">SPIN THE WHEEL!</a>
-          `;
-        } else if (recipient) {
+        } else {
           drawHeading.textContent = `You Are Secret Santa for ${recipient.display_name}!`;
           drawCopy.textContent =
-            'Keep it a secret until gift exchange day! Check their private wishlist anytime to pick the perfect gift.';
-          wheelStatusText.textContent = 'Match Revealed';
+            'The organizers completed the 1-to-1 draw (no overlaps). Keep this match a secret until gift exchange day!';
+          wheelStatusText.textContent = 'Match Ready';
           drawActions.innerHTML = `
             <div style="display:flex;align-items:center;gap:12px;">
               ${renderAvatarHtml(recipient.avatar)}
               <div>
                 <div style="font-weight:800;font-size:1.05rem;">${escapeHtml(recipient.display_name)}</div>
-                <div style="font-size:0.84rem;color:var(--text-light-muted);">Your assigned recipient</div>
+                <div style="font-size:0.84rem;color:var(--text-light-muted);">Your assigned Wisher</div>
               </div>
             </div>
             <a href="draw.html#recipient-wishlist" class="btn btn-gold">View ${escapeHtml(recipient.display_name)}'s Wishlist</a>
