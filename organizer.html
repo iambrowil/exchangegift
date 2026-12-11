@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Host Console — Ms. Jas and John's Christmas Party</title>
+    <meta name="description" content="Manage participants, generate access codes, monitor wishlists, configure party settings, and trigger the official Secret Santa drawing." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=JetBrains+Mono:wght@500;700&family=Nunito:wght@400;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="css/style.css" />
+    <link rel="stylesheet" href="css/responsive.css" />
+    <link rel="stylesheet" href="css/animations.css" />
+  </head>
+  <body class="has-mobile-nav">
+    <div class="demo-banner">
+      <div class="container demo-banner-inner">
+        <span><strong>Host Console (Demo Mode):</strong> Production permissions are enforced by Supabase RLS &amp; Edge Functions.</span>
+        <div style="display:flex;gap:8px;">
+          <button type="button" class="demo-reset-btn" data-sound-toggle aria-pressed="false">Sound On</button>
+          <button type="button" class="demo-reset-btn" data-demo-reset>Reset Demo</button>
+        </div>
+      </div>
+    </div>
+
+    <header class="site-header">
+      <div class="container site-header-inner">
+        <a href="index.html" class="brand-wordmark">Ms. Jas and John's Christmas Party</a>
+        <nav class="desktop-nav" aria-label="Host navigation">
+          <a href="dashboard.html" class="nav-link">My Wisher View</a>
+          <a href="wishlist.html" class="nav-link">My Wishlist</a>
+          <a href="draw.html" class="nav-link">Lucky Wheel</a>
+          <a href="organizer.html" class="nav-link is-active">Host Console</a>
+        </nav>
+        <button type="button" class="header-cta" id="logout-btn">Sign Out</button>
+      </div>
+    </header>
+
+    <main class="app-page-shell">
+      <div class="container">
+        <div class="page-intro">
+          <div>
+            <div class="meta-line">
+              <span>Event Organizer</span>
+              <span class="meta-sep" aria-hidden="true">·</span>
+              <span id="org-event-name">Loading event...</span>
+            </div>
+            <h1>Party Host Console</h1>
+          </div>
+
+          <div style="display:flex;flex-wrap:wrap;gap:10px;">
+            <a href="dashboard.html" class="btn btn-green">Switch to My Wisher View</a>
+          </div>
+        </div>
+
+        <div id="org-feedback" class="alert alert-success" role="status" style="display:none;margin-bottom:20px;"></div>
+        <div id="org-error" class="alert alert-error" role="alert" style="display:none;margin-bottom:20px;"></div>
+
+        <!-- Overview KPI Cards -->
+        <section class="kpi-grid" aria-label="Event overview">
+          <div class="card kpi-card">
+            <div class="snapshot-label">Total Participants</div>
+            <div class="kpi-num" id="kpi-total">0</div>
+          </div>
+          <div class="card kpi-card">
+            <div class="snapshot-label">Active Wishers</div>
+            <div class="kpi-num" id="kpi-active">0</div>
+          </div>
+          <div class="card kpi-card">
+            <div class="snapshot-label">Wishlists Ready</div>
+            <div class="kpi-num" id="kpi-wishlists">0/0</div>
+          </div>
+          <div class="card kpi-card">
+            <div class="snapshot-label">Draw Status</div>
+            <div class="kpi-num" style="font-size:1.35rem;" id="kpi-status">Open</div>
+          </div>
+          <div class="card kpi-card">
+            <div class="snapshot-label">Spun Wheel</div>
+            <div class="kpi-num" id="kpi-viewed">0/0</div>
+          </div>
+        </section>
+
+        <div style="display:grid;gap:24px;">
+          <!-- Official Drawing Management -->
+          <section class="card-dark" aria-labelledby="draw-mgmt-heading">
+            <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;">
+              <div style="max-width:620px;">
+                <div class="section-kicker">Secret Santa Engine</div>
+                <h2 id="draw-mgmt-heading">Official Drawing Controls</h2>
+                <p id="draw-mgmt-summary" style="color:var(--text-light-muted);margin-top:8px;">
+                  Checking participant readiness...
+                </p>
+                <p style="color:var(--gold);font-size:0.88rem;margin-top:8px;font-weight:700;">
+                  Privacy Rule: Secret Santa pairings are sealed automatically—even the Host only sees their own match on the Lucky Wheel.
+                </p>
+              </div>
+
+              <div style="display:flex;flex-wrap:wrap;gap:12px;">
+                <button type="button" class="btn btn-primary btn-lg" id="start-draw-btn">Start Official Drawing</button>
+                <button type="button" class="btn btn-gold btn-lg" id="lock-event-btn">Lock Event</button>
+              </div>
+            </div>
+          </section>
+
+          <!-- Participant Management & Wishlist Monitor -->
+          <section class="card" aria-labelledby="roster-heading">
+            <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;margin-bottom:18px;">
+              <div>
+                <div class="section-kicker">Unlimited Wishers · Counter Updates Automatically</div>
+                <h2 id="roster-heading">Manage Wishers &amp; Access Codes</h2>
+              </div>
+
+              <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
+                <form id="add-participant-form" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
+                  <label class="sr-only" for="new-participant-name">Participant Name or Names</label>
+                  <input
+                    class="input"
+                    id="new-participant-name"
+                    type="text"
+                    placeholder="Add name(s), e.g. Mateo, Sofia..."
+                    style="width:230px;"
+                    required
+                  />
+                  <label class="sr-only" for="new-participant-role">Account Role</label>
+                  <select class="select" id="new-participant-role" style="width:170px;">
+                    <option value="participant" selected>Wisher</option>
+                    <option value="organizer">Organizer + Wisher</option>
+                  </select>
+                  <button type="submit" class="btn btn-green">+ Add &amp; Make Code</button>
+                </form>
+                <button type="button" class="btn btn-outline btn-sm" id="clear-wishers-btn">Clear Wishers</button>
+              </div>
+            </div>
+
+            <div class="table-scroll">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Participant</th>
+                    <th>Role</th>
+                    <th>Wishlist Status</th>
+                    <th>Wheel Status</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="roster-table-body"></tbody>
+              </table>
+            </div>
+          </section>
+
+          <!-- Event Settings + Announcements Split -->
+          <div class="form-row-2" style="align-items:start;">
+            <section class="card" aria-labelledby="settings-heading">
+              <div class="section-kicker">Party Configuration</div>
+              <h2 id="settings-heading" style="margin-bottom:16px;">Event Settings</h2>
+              <form id="event-settings-form" class="form-stack">
+                <div class="form-field">
+                  <label class="form-label" for="evt-name">Event Name</label>
+                  <input class="input" id="evt-name" type="text" required />
+                </div>
+                <div class="form-field">
+                  <label class="form-label" for="evt-desc">Description</label>
+                  <textarea class="textarea" id="evt-desc"></textarea>
+                </div>
+                <div class="form-row-2">
+                  <div class="form-field">
+                    <label class="form-label" for="evt-budget">Target Budget (₱)</label>
+                    <div style="display:flex;align-items:center;gap:8px;">
+                      <span style="font-weight:800;font-size:1.15rem;color:var(--green);" aria-hidden="true">₱</span>
+                      <input class="input tabular-nums" id="evt-budget" type="number" min="0" step="1" placeholder="500" required />
+                    </div>
+                    <span class="form-hint">Enter the amount only (displayed in Philippine Peso).</span>
+                  </div>
+                  <div class="form-field">
+                    <label class="form-label" for="evt-venue">Venue</label>
+                    <input class="input" id="evt-venue" type="text" required />
+                  </div>
+                </div>
+                <div class="form-row-2">
+                  <div class="form-field">
+                    <label class="form-label" for="evt-date">Party Date &amp; Time</label>
+                    <input class="input" id="evt-date" type="datetime-local" required />
+                  </div>
+                  <div class="form-field">
+                    <label class="form-label" for="evt-reg-due">Registration Deadline</label>
+                    <input class="input" id="evt-reg-due" type="date" required />
+                  </div>
+                </div>
+                <div class="form-field">
+                  <label class="form-label" for="evt-wl-due">Wishlist Deadline</label>
+                  <input class="input" id="evt-wl-due" type="date" required />
+                </div>
+                <button type="submit" class="btn btn-green">Save Event Settings</button>
+              </form>
+            </section>
+
+            <section class="card" aria-labelledby="org-ann-heading">
+              <div class="section-kicker">Broadcast Updates</div>
+              <h2 id="org-ann-heading" style="margin-bottom:16px;">Announcements</h2>
+              <form id="announcement-form" class="form-stack" style="margin-bottom:22px;">
+                <input type="hidden" id="ann-edit-id" />
+                <div class="form-field">
+                  <label class="form-label" for="ann-title">Title</label>
+                  <input class="input" id="ann-title" type="text" maxlength="90" placeholder="e.g. Time to Spin the Wheel!" required />
+                </div>
+                <div class="form-field">
+                  <label class="form-label" for="ann-message">Message</label>
+                  <textarea class="textarea" id="ann-message" maxlength="320" placeholder="Write a helpful note for kids and parents..." required></textarea>
+                </div>
+                <div style="display:flex;gap:10px;">
+                  <button type="submit" class="btn btn-primary" id="ann-submit-btn">Publish Announcement</button>
+                  <button type="button" class="btn btn-outline" id="ann-cancel-edit" style="display:none;">Cancel</button>
+                </div>
+              </form>
+
+              <div id="org-ann-list" style="display:grid;gap:12px;"></div>
+            </section>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Edit Name / Confirm Draw Modal -->
+    <div class="modal-backdrop" id="org-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="org-modal-title">
+      <div class="modal-dialog">
+        <div class="modal-header">
+          <h2 id="org-modal-title">Confirm Action</h2>
+          <button type="button" class="btn btn-outline btn-sm" id="org-modal-close">Close</button>
+        </div>
+        <div id="org-modal-body"></div>
+      </div>
+    </div>
+
+    <nav class="mobile-bottom-nav" aria-label="Mobile navigation">
+      <a href="dashboard.html" class="mobile-tab">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
+        <span>Home</span>
+      </a>
+      <a href="wishlist.html" class="mobile-tab">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+        <span>Wishlist</span>
+      </a>
+      <a href="draw.html" class="mobile-tab">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3v9l6.5 3.5"/></svg>
+        <span>Wheel</span>
+      </a>
+      <a href="organizer.html" class="mobile-tab is-active">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <span>Host</span>
+      </a>
+    </nav>
+
+    <script type="module" src="js/organizer.js"></script>
+  </body>
+</html>

@@ -1,0 +1,1058 @@
+/**
+ * Secret Santa Kids — DataAdapter (Demo Mode + Ready-to-Connect Supabase Mode)
+ *
+ * IMPORTANT SECURITY NOTE:
+ * - Demo Mode stores data in browser localStorage so the UI works offline in Acode
+ *   or before Supabase is configured. Client-side storage is NOT a security boundary.
+ * - Production mode routes login, wishlist permissions, and atomic Secret Santa drawing
+ *   through Supabase PostgreSQL RLS policies and Edge Functions (see /supabase/).
+ */
+
+export const SUPABASE_CONFIG = {
+  // Replace with your Supabase Project URL and public anon key when deploying.
+  // Never place service_role keys in frontend files.
+  url: '',
+  anonKey: ''
+};
+
+export function isSupabaseConfigured() {
+  return Boolean(SUPABASE_CONFIG.url && SUPABASE_CONFIG.anonKey);
+}
+
+const STORAGE_DB_KEY = 'ssk_demo_db_v4';
+const SESSION_KEY = 'ssk_session_v1';
+const RATE_LIMIT_KEY = 'ssk_login_attempts_v1';
+
+/**
+ * SHA-256 helper via Web Crypto API for Demo Mode access code hashing
+ */
+export async function hashAccessCode(code) {
+  const normalized = String(code || '').trim().toUpperCase();
+  if (window.crypto?.subtle) {
+    const encoded = new TextEncoder().encode(`ssk_salt_${normalized}`);
+    const digest = await window.crypto.subtle.digest('SHA-256', encoded);
+    return Array.from(new Uint8Array(digest))
+      .map((b) => b.toString(16).padStart(2, '0'))
+      .join('');
+  }
+  return `fallback_${normalized}`;
+}
+
+/**
+ * Cryptographically random Fisher-Yates derangement (no self-assignment, 1-to-1 bijection)
+ */
+export function generateDerangementIds(participantIds) {
+  const n = participantIds.length;
+  if (n < 2) {
+    throw new Error('At least 2 active participants are required to run the Secret Santa draw.');
+  }
+
+  const givers = [...participantIds];
+  const recipients = [...participantIds];
+
+  // Sattolo's algorithm guarantees a single-cycle derangement (no fixed points: recipients[i] !== givers[i])
+  const randBytes = new Uint32Array(n);
+  window.crypto.getRandomValues(randBytes);
+
+  for (let i = n - 1; i > 0; i--) {
+    const j = randBytes[i] % i; // strictly < i ensures a full derangement cycle
+    const tmp = recipients[i];
+    recipients[i] = recipients[j];
+    recipients[j] = tmp;
+  }
+
+  return givers.map((giverId, idx) => ({
+    giver_id: giverId,
+    recipient_id: recipients[idx]
+  }));
+}
+
+export function generateSafeAccessCode() {
+  const words = ['SNOW', 'STAR', 'GIFT', 'BELL', 'TREE', 'MINT', 'COZY', 'ELF', 'PINE', 'WISH'];
+  const arr = new Uint32Array(2);
+  window.crypto.getRandomValues(arr);
+  const word = words[arr[0] % words.length];
+  const num = String(100 + (arr[1] % 900));
+  return `${word}-${num}`;
+}
+
+function createInitialSeedData() {
+  const eventId = 'evt-jas-john-2026';
+  const now = new Date().toISOString();
+
+  // Demo codes for testing:
+  // Ms. Jas (Organizer + Wisher): JAS-2026
+  // John (Organizer + Wisher): JOHN-2026
+  // Leo: SNOW-101, Maya: STAR-202, Noah: GIFT-303, Chloe: BELL-404
+  return {
+    mode: 'demo',
+    event: {
+      id: eventId,
+      name: "Ms. Jas and John's Christmas Party",
+      description: 'Bring a wrapped mystery gift, wear your coziest holiday outfit, and get ready for games, food, and Secret Santa surprises!',
+      event_date: '2026-12-20T16:00',
+      venue: 'Quezon City Clubhouse',
+      gift_budget: '500',
+      registration_deadline: '2026-12-15',
+      wishlist_deadline: '2026-12-17',
+      event_status: 'open', // 'open' | 'drawn' | 'locked'
+      organizer_id: 'p-jas',
+      created_at: now
+    },
+    participants: [
+      {
+        id: 'p-jas',
+        event_id: eventId,
+        display_name: 'Ms. Jas',
+        role: 'organizer',
+        avatar: 'elf',
+        access_code_plain_demo: 'JAS-2026',
+        access_code_hash: null,
+        is_active: true,
+        has_completed_wishlist: true,
+        has_viewed_assignment: false,
+        prep_stage: 'not_started',
+        created_at: now
+      },
+      {
+        id: 'p-john',
+        event_id: eventId,
+        display_name: 'John',
+        role: 'organizer',
+        avatar: 'bear',
+        access_code_plain_demo: 'JOHN-2026',
+        access_code_hash: null,
+        is_active: true,
+        has_completed_wishlist: false,
+        has_viewed_assignment: false,
+        prep_stage: 'not_started',
+        created_at: now
+      },
+      {
+        id: 'p-leo',
+        event_id: eventId,
+        display_name: 'Leo',
+        role: 'participant',
+        avatar: 'reindeer',
+        access_code_plain_demo: 'SNOW-101',
+        access_code_hash: null,
+        is_active: true,
+        has_completed_wishlist: true,
+        has_viewed_assignment: false,
+        prep_stage: 'not_started',
+        created_at: now
+      },
+      {
+        id: 'p-maya',
+        event_id: eventId,
+        display_name: 'Maya',
+        role: 'participant',
+        avatar: 'snowman',
+        access_code_plain_demo: 'STAR-202',
+        access_code_hash: null,
+        is_active: true,
+        has_completed_wishlist: true,
+        has_viewed_assignment: false,
+        prep_stage: 'not_started',
+        created_at: now
+      },
+      {
+        id: 'p-noah',
+        event_id: eventId,
+        display_name: 'Noah',
+        role: 'participant',
+        avatar: 'penguin',
+        access_code_plain_demo: 'GIFT-303',
+        access_code_hash: null,
+        is_active: true,
+        has_completed_wishlist: true,
+        has_viewed_assignment: false,
+        prep_stage: 'not_started',
+        created_at: now
+      },
+      {
+        id: 'p-chloe',
+        event_id: eventId,
+        display_name: 'Chloe',
+        role: 'participant',
+        avatar: 'gingerbread',
+        access_code_plain_demo: 'BELL-404',
+        access_code_hash: null,
+        is_active: true,
+        has_completed_wishlist: true,
+        has_viewed_assignment: false,
+        prep_stage: 'not_started',
+        created_at: now
+      }
+    ],
+    wishlist_items: [
+      {
+        id: 'w-1',
+        participant_id: 'p-jas',
+        item_name: 'Cozy Peppermint Mug & Cocoa Kit',
+        description: 'A cheerful winter ceramic mug with marshmallow hot cocoa packets.',
+        image_path: '',
+        product_url: '',
+        category: 'Treats & Cozy',
+        priority: 'must_have',
+        preferred_color: 'Red & White',
+        preferred_size: 'Standard',
+        notes: 'Dark or milk chocolate both sound yummy!',
+        sort_order: 1,
+        created_at: now
+      },
+      {
+        id: 'w-2',
+        participant_id: 'p-leo',
+        item_name: 'Space Rocket Building Blocks Set',
+        description: 'Mini brick building kit with an astronaut figurine and launch pad.',
+        image_path: '',
+        product_url: '',
+        category: 'Building Toys',
+        priority: 'must_have',
+        preferred_color: 'Blue & Silver',
+        preferred_size: 'Small/Medium Box',
+        notes: 'I love space explorers and STEM building sets.',
+        sort_order: 1,
+        created_at: now
+      },
+      {
+        id: 'w-3',
+        participant_id: 'p-leo',
+        item_name: 'Glow-in-the-Dark Star Stickers',
+        description: 'Stick-on constellations and planets for my bedroom ceiling.',
+        image_path: '',
+        product_url: '',
+        category: 'Room Decor',
+        priority: 'would_love',
+        preferred_color: 'Yellow / Aqua',
+        preferred_size: '',
+        notes: 'Any space theme works!',
+        sort_order: 2,
+        created_at: now
+      },
+      {
+        id: 'w-4',
+        participant_id: 'p-maya',
+        item_name: 'Watercolor Paint & Sketchbook Pack',
+        description: '12-color washable watercolor palette with thick art paper.',
+        image_path: '',
+        product_url: '',
+        category: 'Arts & Crafts',
+        priority: 'must_have',
+        preferred_color: 'Pastel Rainbow',
+        preferred_size: 'A4 Pad',
+        notes: 'I love painting winter animals and snowy cottages!',
+        sort_order: 1,
+        created_at: now
+      },
+      {
+        id: 'w-5',
+        participant_id: 'p-maya',
+        item_name: 'Fluffy Winter Reindeer Socks',
+        description: 'Warm fuzzy socks with cute holiday reindeer faces.',
+        image_path: '',
+        product_url: '',
+        category: 'Wearables',
+        priority: 'anything',
+        preferred_color: 'Cream or Green',
+        preferred_size: 'Kids Medium',
+        notes: '',
+        sort_order: 2,
+        created_at: now
+      },
+      {
+        id: 'w-6',
+        participant_id: 'p-noah',
+        item_name: 'Cardboard Marble Run Maze',
+        description: 'DIY track kit where marbles race down ramps and loops.',
+        image_path: '',
+        product_url: '',
+        category: 'Games & Puzzles',
+        priority: 'must_have',
+        preferred_color: 'Bright Green',
+        preferred_size: '',
+        notes: 'Anything hands-on and puzzle-like is awesome.',
+        sort_order: 1,
+        created_at: now
+      },
+      {
+        id: 'w-7',
+        participant_id: 'p-chloe',
+        item_name: 'Mini Plush Snowman Keychain',
+        description: 'Soft pocket-sized plushie I can clip onto my school backpack.',
+        image_path: '',
+        product_url: '',
+        category: 'Plushies',
+        priority: 'must_have',
+        preferred_color: 'White & Gold',
+        preferred_size: 'Mini',
+        notes: 'Or a cute penguin plushie!',
+        sort_order: 1,
+        created_at: now
+      }
+    ],
+    draw_assignments: [],
+    announcements: [
+      {
+        id: 'ann-1',
+        event_id: eventId,
+        title: "Welcome to Ms. Jas and John's Christmas Party!",
+        message: 'Please finish adding at least one gift idea to your wishlist before December 17 so your Secret Santa knows what makes you smile.',
+        created_at: now
+      },
+      {
+        id: 'ann-2',
+        event_id: eventId,
+        title: 'Gift Budget Reminder',
+        message: 'Keep gifts around ₱500—handmade cards and drawings are always welcome alongside your gift!',
+        created_at: now
+      }
+    ]
+  };
+}
+
+class DemoAdapter {
+  async ensureReady() {
+    let db = this.readDb();
+    if (!db) {
+      db = createInitialSeedData();
+      for (const p of db.participants) {
+        p.access_code_hash = await hashAccessCode(p.access_code_plain_demo);
+      }
+      this.writeDb(db);
+    }
+    return db;
+  }
+
+  readDb() {
+    try {
+      const raw = localStorage.getItem(STORAGE_DB_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  }
+
+  writeDb(db) {
+    localStorage.setItem(STORAGE_DB_KEY, JSON.stringify(db));
+  }
+
+  async resetDemo() {
+    localStorage.removeItem(STORAGE_DB_KEY);
+    localStorage.removeItem(SESSION_KEY);
+    localStorage.removeItem(RATE_LIMIT_KEY);
+    return this.ensureReady();
+  }
+
+  getSession() {
+    try {
+      const raw = localStorage.getItem(SESSION_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  }
+
+  logout() {
+    localStorage.removeItem(SESSION_KEY);
+  }
+
+  getRateLimitState() {
+    try {
+      const raw = localStorage.getItem(RATE_LIMIT_KEY);
+      if (!raw) return { count: 0, lockedUntil: 0 };
+      const parsed = JSON.parse(raw);
+      if (parsed.lockedUntil && Date.now() > parsed.lockedUntil) {
+        localStorage.removeItem(RATE_LIMIT_KEY);
+        return { count: 0, lockedUntil: 0 };
+      }
+      return parsed;
+    } catch {
+      return { count: 0, lockedUntil: 0 };
+    }
+  }
+
+  recordFailedAttempt() {
+    const state = this.getRateLimitState();
+    const nextCount = (state.count || 0) + 1;
+    const lockedUntil = nextCount >= 5 ? Date.now() + 30_000 : 0;
+    const next = { count: nextCount, lockedUntil };
+    localStorage.setItem(RATE_LIMIT_KEY, JSON.stringify(next));
+    return next;
+  }
+
+  clearRateLimit() {
+    localStorage.removeItem(RATE_LIMIT_KEY);
+  }
+
+  async login(displayName, accessCode) {
+    const rate = this.getRateLimitState();
+    if (rate.lockedUntil && Date.now() < rate.lockedUntil) {
+      const secs = Math.ceil((rate.lockedUntil - Date.now()) / 1000);
+      throw new Error(`Too many tries. Please wait ${secs} seconds before trying again.`);
+    }
+
+    const db = await this.ensureReady();
+    const cleanName = String(displayName || '').trim().toLowerCase();
+    const inputHash = await hashAccessCode(accessCode);
+
+    const participant = db.participants.find(
+      (p) => p.is_active && p.display_name.trim().toLowerCase() === cleanName
+    );
+
+    if (!participant || participant.access_code_hash !== inputHash) {
+      const updated = this.recordFailedAttempt();
+      if (updated.lockedUntil) {
+        throw new Error('Too many incorrect tries. Login paused for 30 seconds.');
+      }
+      throw new Error('Name or access code did not match. Ask your party host if you need help!');
+    }
+
+    this.clearRateLimit();
+    const session = {
+      participantId: participant.id,
+      role: participant.role,
+      displayName: participant.display_name,
+      loggedInAt: new Date().toISOString()
+    };
+    localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+    return session;
+  }
+
+  async getPublicLandingData() {
+    const db = await this.ensureReady();
+    return {
+      event: db.event,
+      participantCount: db.participants.filter((p) => p.is_active).length
+    };
+  }
+
+  async getDemoLoginRoster() {
+    const db = await this.ensureReady();
+    return db.participants
+      .filter((p) => p.is_active)
+      .map((p) => ({
+        display_name: p.display_name,
+        role: p.role,
+        avatar: p.avatar,
+        demo_code: p.access_code_plain_demo || 'Regenerated'
+      }));
+  }
+
+  async getCurrentParticipant() {
+    const session = this.getSession();
+    if (!session) return null;
+    const db = await this.ensureReady();
+    const found = db.participants.find((p) => p.id === session.participantId && p.is_active);
+    if (!found) {
+      this.logout();
+      return null;
+    }
+    return this.sanitizeParticipantForSelf(found);
+  }
+
+  sanitizeParticipantForSelf(p) {
+    const { access_code_hash, access_code_plain_demo, ...safe } = p;
+    return safe;
+  }
+
+  async getDashboardData() {
+    const me = await this.getCurrentParticipant();
+    if (!me) throw new Error('Not signed in.');
+    const db = await this.ensureReady();
+    const myItems = db.wishlist_items.filter((w) => w.participant_id === me.id);
+    const assignment = db.draw_assignments.find((a) => a.giver_id === me.id);
+    const recipient = assignment
+      ? db.participants.find((p) => p.id === assignment.recipient_id)
+      : null;
+
+    return {
+      me,
+      event: db.event,
+      myWishlistCount: myItems.length,
+      hasDrawn: db.event.event_status === 'drawn' || db.event.event_status === 'locked',
+      recipient: recipient
+        ? { id: recipient.id, display_name: recipient.display_name, avatar: recipient.avatar }
+        : null,
+      announcements: [...db.announcements].sort(
+        (a, b) => new Date(b.created_at) - new Date(a.created_at)
+      )
+    };
+  }
+
+  async updateMyAvatar(avatarId) {
+    const me = await this.getCurrentParticipant();
+    if (!me) throw new Error('Not signed in.');
+    const db = await this.ensureReady();
+    const target = db.participants.find((p) => p.id === me.id);
+    target.avatar = avatarId;
+    this.writeDb(db);
+    return this.sanitizeParticipantForSelf(target);
+  }
+
+  async updatePrepStage(stage) {
+    const me = await this.getCurrentParticipant();
+    if (!me) throw new Error('Not signed in.');
+    const db = await this.ensureReady();
+    const target = db.participants.find((p) => p.id === me.id);
+    target.prep_stage = stage;
+    this.writeDb(db);
+    return this.sanitizeParticipantForSelf(target);
+  }
+
+  async getMyWishlist() {
+    const me = await this.getCurrentParticipant();
+    if (!me) throw new Error('Not signed in.');
+    const db = await this.ensureReady();
+    return db.wishlist_items
+      .filter((w) => w.participant_id === me.id)
+      .sort((a, b) => a.sort_order - b.sort_order);
+  }
+
+  async saveWishlistItem(itemData) {
+    const me = await this.getCurrentParticipant();
+    if (!me) throw new Error('Not signed in.');
+    const db = await this.ensureReady();
+    const now = new Date().toISOString();
+
+    if (itemData.id) {
+      const existing = db.wishlist_items.find(
+        (w) => w.id === itemData.id && w.participant_id === me.id
+      );
+      if (!existing) throw new Error('You can only edit your own wishlist items.');
+      Object.assign(existing, {
+        item_name: itemData.item_name,
+        description: itemData.description,
+        image_path: itemData.image_path,
+        product_url: itemData.product_url,
+        category: itemData.category,
+        priority: itemData.priority,
+        preferred_color: itemData.preferred_color,
+        preferred_size: itemData.preferred_size,
+        notes: itemData.notes,
+        updated_at: now
+      });
+    } else {
+      const mine = db.wishlist_items.filter((w) => w.participant_id === me.id);
+      const maxOrder = mine.reduce((m, i) => Math.max(m, i.sort_order || 0), 0);
+      db.wishlist_items.push({
+        id: `w-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+        participant_id: me.id,
+        item_name: itemData.item_name,
+        description: itemData.description,
+        image_path: itemData.image_path || '',
+        product_url: itemData.product_url || '',
+        category: itemData.category || 'Toys & Games',
+        priority: itemData.priority || 'would_love',
+        preferred_color: itemData.preferred_color || '',
+        preferred_size: itemData.preferred_size || '',
+        notes: itemData.notes || '',
+        sort_order: maxOrder + 1,
+        created_at: now,
+        updated_at: now
+      });
+    }
+
+    // Update participant wishlist completion flag
+    const selfRow = db.participants.find((p) => p.id === me.id);
+    selfRow.has_completed_wishlist = db.wishlist_items.some((w) => w.participant_id === me.id);
+    this.writeDb(db);
+    return this.getMyWishlist();
+  }
+
+  async deleteWishlistItem(itemId) {
+    const me = await this.getCurrentParticipant();
+    if (!me) throw new Error('Not signed in.');
+    const db = await this.ensureReady();
+    const target = db.wishlist_items.find((w) => w.id === itemId);
+    if (!target || target.participant_id !== me.id) {
+      throw new Error('Unauthorized wishlist action.');
+    }
+    db.wishlist_items = db.wishlist_items.filter((w) => w.id !== itemId);
+    const selfRow = db.participants.find((p) => p.id === me.id);
+    selfRow.has_completed_wishlist = db.wishlist_items.some((w) => w.participant_id === me.id);
+    this.writeDb(db);
+    return this.getMyWishlist();
+  }
+
+  async reorderWishlistItem(itemId, direction) {
+    const me = await this.getCurrentParticipant();
+    if (!me) throw new Error('Not signed in.');
+    const db = await this.ensureReady();
+    const mine = db.wishlist_items
+      .filter((w) => w.participant_id === me.id)
+      .sort((a, b) => a.sort_order - b.sort_order);
+
+    const idx = mine.findIndex((w) => w.id === itemId);
+    const swapIdx = direction === 'up' ? idx - 1 : idx + 1;
+    if (idx < 0 || swapIdx < 0 || swapIdx >= mine.length) return mine;
+
+    const tempOrder = mine[idx].sort_order;
+    mine[idx].sort_order = mine[swapIdx].sort_order;
+    mine[swapIdx].sort_order = tempOrder;
+    this.writeDb(db);
+    return this.getMyWishlist();
+  }
+
+  async getDrawingStageData() {
+    const me = await this.getCurrentParticipant();
+    if (!me) throw new Error('Not signed in.');
+    const db = await this.ensureReady();
+    const activeNames = db.participants
+      .filter((p) => p.is_active)
+      .map((p) => ({ id: p.id, display_name: p.display_name, avatar: p.avatar }));
+
+    const drawActive = db.event.event_status === 'drawn' || db.event.event_status === 'locked';
+    const myAssignment = drawActive
+      ? db.draw_assignments.find((a) => a.giver_id === me.id)
+      : null;
+
+    const recipient = myAssignment
+      ? db.participants.find((p) => p.id === myAssignment.recipient_id)
+      : null;
+
+    const recipientWishlist = recipient
+      ? db.wishlist_items
+          .filter((w) => w.participant_id === recipient.id)
+          .sort((a, b) => a.sort_order - b.sort_order)
+      : [];
+
+    return {
+      me,
+      event: db.event,
+      drawActive,
+      wheelParticipants: activeNames,
+      hasViewedBefore: me.has_viewed_assignment,
+      assignedRecipient: recipient
+        ? { id: recipient.id, display_name: recipient.display_name, avatar: recipient.avatar }
+        : null,
+      recipientWishlist
+    };
+  }
+
+  async markAssignmentViewed() {
+    const me = await this.getCurrentParticipant();
+    if (!me) throw new Error('Not signed in.');
+    const db = await this.ensureReady();
+    const selfRow = db.participants.find((p) => p.id === me.id);
+    if (selfRow) {
+      selfRow.has_viewed_assignment = true;
+      this.writeDb(db);
+    }
+  }
+
+  // Organizer-only methods (enforced on server via RLS + Edge Functions in Supabase)
+  async requireOrganizer() {
+    const me = await this.getCurrentParticipant();
+    if (!me || me.role !== 'organizer') {
+      throw new Error('Organizer access required.');
+    }
+    return me;
+  }
+
+  async getOrganizerData() {
+    await this.requireOrganizer();
+    const db = await this.ensureReady();
+    // Privacy guard: NEVER return access_code_hash, wishlist item contents, or draw_assignments mapping here!
+    const safeParticipants = db.participants.map((p) => ({
+      id: p.id,
+      display_name: p.display_name,
+      role: p.role,
+      avatar: p.avatar,
+      is_active: p.is_active,
+      has_completed_wishlist: p.has_completed_wishlist,
+      has_viewed_assignment: p.has_viewed_assignment,
+      created_at: p.created_at
+    }));
+
+    return {
+      event: db.event,
+      participants: safeParticipants,
+      announcements: [...db.announcements].sort(
+        (a, b) => new Date(b.created_at) - new Date(a.created_at)
+      ),
+      drawCompleted: db.draw_assignments.length > 0
+    };
+  }
+
+  async createOrganizerAndEvent(payload) {
+    const organizerName = String(payload.organizerName || '').trim();
+    const accessCode = String(payload.accessCode || '').trim().toUpperCase();
+    const coOrganizerName = String(payload.coOrganizerName || '').trim();
+    const eventName = String(payload.eventName || '').trim();
+    const eventDate = String(payload.eventDate || '').trim();
+    const venue = String(payload.venue || '').trim();
+    const giftBudget = String(payload.giftBudget || '').trim();
+
+    if (!organizerName || !accessCode || accessCode.length < 4) {
+      throw new Error('Please enter an organizer name and an access code (at least 4 characters).');
+    }
+    if (!eventName || !eventDate || !venue || !giftBudget) {
+      throw new Error('Please fill in the event name, date, venue, and target budget.');
+    }
+    if (coOrganizerName && coOrganizerName.toLowerCase() === organizerName.toLowerCase()) {
+      throw new Error('Co-organizer name must be different from the primary organizer name.');
+    }
+
+    const now = new Date().toISOString();
+    const eventId = `evt-${Date.now()}`;
+    const orgId = `p-org-${Date.now()}`;
+    const orgHash = await hashAccessCode(accessCode);
+
+    const participants = [
+      {
+        id: orgId,
+        event_id: eventId,
+        display_name: organizerName,
+        role: 'organizer',
+        avatar: 'elf',
+        access_code_plain_demo: accessCode,
+        access_code_hash: orgHash,
+        is_active: true,
+        has_completed_wishlist: false,
+        has_viewed_assignment: false,
+        prep_stage: 'not_started',
+        created_at: now
+      }
+    ];
+
+    let coOrganizer = null;
+    if (coOrganizerName) {
+      const coCode = generateSafeAccessCode();
+      const coHash = await hashAccessCode(coCode);
+      participants.push({
+        id: `p-coorg-${Date.now() + 1}`,
+        event_id: eventId,
+        display_name: coOrganizerName,
+        role: 'organizer',
+        avatar: 'bear',
+        access_code_plain_demo: coCode,
+        access_code_hash: coHash,
+        is_active: true,
+        has_completed_wishlist: false,
+        has_viewed_assignment: false,
+        prep_stage: 'not_started',
+        created_at: now
+      });
+      coOrganizer = { displayName: coOrganizerName, generatedCode: coCode };
+    }
+
+    const eventDateOnly = eventDate.slice(0, 10);
+    const freshDb = {
+      mode: 'demo',
+      event: {
+        id: eventId,
+        name: eventName,
+        description: `Welcome to ${eventName}! Add your wishes and get ready to spin the Christmas Lucky Wheel.`,
+        event_date: eventDate,
+        venue,
+        gift_budget: giftBudget,
+        registration_deadline: eventDateOnly,
+        wishlist_deadline: eventDateOnly,
+        event_status: 'open',
+        organizer_id: orgId,
+        created_at: now
+      },
+      participants,
+      wishlist_items: [],
+      draw_assignments: [],
+      announcements: [
+        {
+          id: `ann-${Date.now()}`,
+          event_id: eventId,
+          title: `Welcome to ${eventName}!`,
+          message: `Party is at ${venue}. Target gift budget is ₱${giftBudget}. Add your wishlist items before the draw!`,
+          created_at: now
+        }
+      ]
+    };
+
+    this.writeDb(freshDb);
+    this.clearRateLimit();
+
+    const session = {
+      participantId: orgId,
+      role: 'organizer',
+      displayName: organizerName,
+      loggedInAt: now
+    };
+    localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+    return { session, organizerCode: accessCode, coOrganizer };
+  }
+
+  async addParticipant(displayName, role = 'participant') {
+    const created = await this.addParticipantsBatch(displayName, role);
+    return created[0];
+  }
+
+  async addParticipantsBatch(rawNames, role = 'participant') {
+    await this.requireOrganizer();
+    const db = await this.ensureReady();
+    if (db.event.event_status === 'locked') {
+      throw new Error('Event is locked after drawing.');
+    }
+
+    const safeRole = role === 'organizer' ? 'organizer' : 'participant';
+    const names = String(rawNames || '')
+      .split(/[,\n]+/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+
+    if (!names.length) {
+      throw new Error('Please enter at least one participant name.');
+    }
+
+    const created = [];
+    for (const clean of names) {
+      const duplicate = db.participants.some(
+        (p) => p.display_name.trim().toLowerCase() === clean.toLowerCase()
+      );
+      if (duplicate) {
+        throw new Error(`"${clean}" is already in the participant list.`);
+      }
+
+      const plainCode = generateSafeAccessCode();
+      const codeHash = await hashAccessCode(plainCode);
+      const id = `p-${Date.now()}-${Math.floor(Math.random() * 100000)}`;
+      db.participants.push({
+        id,
+        event_id: db.event.id,
+        display_name: clean,
+        role: safeRole,
+        avatar: safeRole === 'organizer' ? 'bear' : 'elf',
+        access_code_plain_demo: plainCode,
+        access_code_hash: codeHash,
+        is_active: true,
+        has_completed_wishlist: false,
+        has_viewed_assignment: false,
+        prep_stage: 'not_started',
+        created_at: new Date().toISOString()
+      });
+      created.push({ displayName: clean, generatedCode: plainCode, role: safeRole });
+    }
+
+    this.writeDb(db);
+    return created;
+  }
+
+  async clearSampleWishers() {
+    await this.requireOrganizer();
+    const db = await this.ensureReady();
+    if (db.event.event_status !== 'open') {
+      throw new Error('Cannot clear wishers after the official drawing has started.');
+    }
+    const keptIds = new Set(
+      db.participants.filter((p) => p.role === 'organizer').map((p) => p.id)
+    );
+    db.participants = db.participants.filter((p) => keptIds.has(p.id));
+    db.wishlist_items = db.wishlist_items.filter((w) => keptIds.has(w.participant_id));
+    this.writeDb(db);
+  }
+
+  async updateParticipantName(participantId, newName) {
+    await this.requireOrganizer();
+    const db = await this.ensureReady();
+    const clean = String(newName || '').trim();
+    if (!clean) throw new Error('Name cannot be empty.');
+    const duplicate = db.participants.some(
+      (p) => p.id !== participantId && p.display_name.trim().toLowerCase() === clean.toLowerCase()
+    );
+    if (duplicate) throw new Error('Another participant already uses that name.');
+    const target = db.participants.find((p) => p.id === participantId);
+    if (!target) throw new Error('Participant not found.');
+    target.display_name = clean;
+    this.writeDb(db);
+  }
+
+  async removeParticipant(participantId) {
+    await this.requireOrganizer();
+    const db = await this.ensureReady();
+    if (db.event.event_status !== 'open') {
+      throw new Error('Cannot remove participants after the official drawing has started.');
+    }
+    const target = db.participants.find((p) => p.id === participantId);
+    if (!target) throw new Error('Participant not found.');
+    if (target.role === 'organizer') {
+      throw new Error('The event organizer cannot be removed.');
+    }
+    db.participants = db.participants.filter((p) => p.id !== participantId);
+    db.wishlist_items = db.wishlist_items.filter((w) => w.participant_id !== participantId);
+    this.writeDb(db);
+  }
+
+  async regenerateParticipantCode(participantId) {
+    await this.requireOrganizer();
+    const db = await this.ensureReady();
+    const target = db.participants.find((p) => p.id === participantId);
+    if (!target) throw new Error('Participant not found.');
+    const newCode = generateSafeAccessCode();
+    target.access_code_plain_demo = newCode;
+    target.access_code_hash = await hashAccessCode(newCode);
+    this.writeDb(db);
+    return { displayName: target.display_name, generatedCode: newCode };
+  }
+
+  async updateEventSettings(settings) {
+    await this.requireOrganizer();
+    const db = await this.ensureReady();
+    Object.assign(db.event, {
+      name: settings.name,
+      description: settings.description,
+      gift_budget: settings.gift_budget,
+      event_date: settings.event_date,
+      venue: settings.venue,
+      registration_deadline: settings.registration_deadline,
+      wishlist_deadline: settings.wishlist_deadline
+    });
+    this.writeDb(db);
+    return db.event;
+  }
+
+  async startOfficialDrawing() {
+    await this.requireOrganizer();
+    const db = await this.ensureReady();
+    if (db.draw_assignments.length > 0 || db.event.event_status !== 'open') {
+      throw new Error('Official drawing has already been completed and cannot be run twice.');
+    }
+    const activeIds = db.participants.filter((p) => p.is_active).map((p) => p.id);
+    if (activeIds.length < 2) {
+      throw new Error('At least 2 active participants are needed to run the Secret Santa drawing.');
+    }
+    const pairs = generateDerangementIds(activeIds);
+    const now = new Date().toISOString();
+    db.draw_assignments = pairs.map((pair, idx) => ({
+      id: `draw-${Date.now()}-${idx}`,
+      event_id: db.event.id,
+      giver_id: pair.giver_id,
+      recipient_id: pair.recipient_id,
+      created_at: now
+    }));
+    db.event.event_status = 'drawn';
+    this.writeDb(db);
+    return { assignedCount: pairs.length };
+  }
+
+  async lockEvent() {
+    await this.requireOrganizer();
+    const db = await this.ensureReady();
+    if (db.draw_assignments.length === 0) {
+      throw new Error('Run the official drawing before locking the event.');
+    }
+    db.event.event_status = 'locked';
+    this.writeDb(db);
+    return db.event;
+  }
+
+  async saveAnnouncement(title, message, editId = '') {
+    await this.requireOrganizer();
+    const db = await this.ensureReady();
+    const cleanTitle = String(title || '').trim();
+    const cleanMsg = String(message || '').trim();
+    if (!cleanTitle || !cleanMsg) {
+      throw new Error('Please fill in both an announcement title and message.');
+    }
+    if (editId) {
+      const existing = db.announcements.find((a) => a.id === editId);
+      if (existing) {
+        existing.title = cleanTitle;
+        existing.message = cleanMsg;
+      }
+    } else {
+      db.announcements.unshift({
+        id: `ann-${Date.now()}`,
+        event_id: db.event.id,
+        title: cleanTitle,
+        message: cleanMsg,
+        created_at: new Date().toISOString()
+      });
+    }
+    this.writeDb(db);
+  }
+
+  async deleteAnnouncement(annId) {
+    await this.requireOrganizer();
+    const db = await this.ensureReady();
+    db.announcements = db.announcements.filter((a) => a.id !== annId);
+    this.writeDb(db);
+  }
+}
+
+/**
+ * Production Supabase Adapter Scaffold
+ * Routes protected auth & drawing through Supabase Edge Functions, and queries RLS-protected tables.
+ */
+class SupabaseAdapter {
+  constructor(url, anonKey) {
+    this.url = url.replace(/\/$/, '');
+    this.anonKey = anonKey;
+  }
+
+  getToken() {
+    return localStorage.getItem('ssk_supabase_jwt') || '';
+  }
+
+  headers(extra = {}) {
+    const token = this.getToken();
+    return {
+      apikey: this.anonKey,
+      Authorization: `Bearer ${token || this.anonKey}`,
+      'Content-Type': 'application/json',
+      ...extra
+    };
+  }
+
+  async invokeFunction(fnName, payload = {}) {
+    const res = await fetch(`${this.url}/functions/v1/${fnName}`, {
+      method: 'POST',
+      headers: this.headers(),
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(data.error || 'Server request failed.');
+    }
+    return data;
+  }
+
+  async login(displayName, accessCode) {
+    const data = await this.invokeFunction('auth-login', {
+      display_name: displayName,
+      access_code: accessCode
+    });
+    localStorage.setItem('ssk_supabase_jwt', data.token);
+    localStorage.setItem(SESSION_KEY, JSON.stringify(data.session));
+    return data.session;
+  }
+
+  logout() {
+    localStorage.removeItem('ssk_supabase_jwt');
+    localStorage.removeItem(SESSION_KEY);
+  }
+
+  getSession() {
+    try {
+      return JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
+    } catch {
+      return null;
+    }
+  }
+
+  async createOrganizerAndEvent(payload) {
+    const data = await this.invokeFunction('create-organizer', payload);
+    localStorage.setItem('ssk_supabase_jwt', data.token);
+    localStorage.setItem(SESSION_KEY, JSON.stringify(data.session));
+    return data;
+  }
+
+  // Additional REST calls map directly to Supabase RLS-enforced endpoints:
+  // /rest/v1/events, /rest/v1/participants, /rest/v1/wishlist_items, /rest/v1/draw_assignments,
+  // and /functions/v1/run-draw for the atomic organizer draw.
+  async startOfficialDrawing() {
+    return this.invokeFunction('run-draw', {});
+  }
+}
+
+export const db = isSupabaseConfigured()
+  ? new SupabaseAdapter(SUPABASE_CONFIG.url, SUPABASE_CONFIG.anonKey)
+  : new DemoAdapter();

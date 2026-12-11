@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Sign In &amp; Organizer Setup — Ms. Jas and John's Christmas Party</title>
+    <meta name="description" content="Sign in with your access code or create an organizer account and configure your Christmas party event." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=JetBrains+Mono:wght@500;700&family=Nunito:wght@400;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="css/style.css" />
+    <link rel="stylesheet" href="css/responsive.css" />
+    <link rel="stylesheet" href="css/animations.css" />
+  </head>
+  <body class="theme-midnight has-mobile-nav">
+    <div class="demo-banner" id="demo-banner">
+      <div class="container demo-banner-inner">
+        <span><strong>Demo Mode:</strong> Sign in with a sample pass below, or create a brand-new Organizer account and event.</span>
+        <div style="display:flex;gap:8px;">
+          <button type="button" class="demo-reset-btn" data-sound-toggle aria-pressed="false">Sound On</button>
+          <button type="button" class="demo-reset-btn" data-demo-reset>Reset Demo</button>
+        </div>
+      </div>
+    </div>
+
+    <header class="site-header">
+      <div class="container site-header-inner">
+        <a href="index.html" class="brand-wordmark">Ms. Jas and John's Christmas Party</a>
+        <nav class="desktop-nav" aria-label="Main navigation">
+          <a href="index.html" class="nav-link">Village Home</a>
+          <a href="index.html#how-it-works" class="nav-link">How It Works</a>
+          <a href="index.html#gift-rules" class="nav-link">Gift Rules</a>
+          <a href="login.html" class="nav-link is-active">Sign In / Setup</a>
+        </nav>
+        <a href="index.html" class="header-cta" style="background:var(--green);box-shadow:0 3px 0 var(--green-dark);">Back Home</a>
+      </div>
+    </header>
+
+    <main class="app-page-shell" style="position:relative;">
+      <div class="snow-layer" id="snow-layer" aria-hidden="true"></div>
+      <div class="container" style="position:relative;z-index:2;max-width:600px;">
+        <div class="card reveal-pop">
+          <div class="segmented-bar" role="tablist" aria-label="Login or create organizer account" style="margin-bottom:20px;width:100%;display:grid;grid-template-columns:1fr 1fr;">
+            <button type="button" class="segmented-btn is-active" id="tab-signin" role="tab" aria-selected="true">
+              Sign In
+            </button>
+            <button type="button" class="segmented-btn" id="tab-create-org" role="tab" aria-selected="false">
+              Create Organizer Account
+            </button>
+          </div>
+
+          <div id="already-signed-in" class="alert alert-info" style="display:none;margin-bottom:18px;"></div>
+          <div id="login-alert" class="alert alert-error" role="alert" style="display:none;margin-bottom:18px;"></div>
+
+          <!-- Panel 1: Sign In -->
+          <section id="panel-signin">
+            <div class="section-kicker">Wisher &amp; Organizer Check-In</div>
+            <h1 style="font-size:1.95rem;margin-bottom:8px;">Enter the Christmas Party</h1>
+            <p style="color:var(--text-muted);margin-bottom:20px;">
+              Type your party name and the secret access code given to you by an organizer.
+            </p>
+
+            <form id="login-form" class="form-stack" novalidate>
+              <div class="form-field">
+                <label class="form-label" for="display-name">Your Party Name</label>
+                <input
+                  class="input"
+                  id="display-name"
+                  name="displayName"
+                  type="text"
+                  autocomplete="username"
+                  placeholder="e.g. Ms. Jas, John, or Leo"
+                  required
+                />
+              </div>
+
+              <div class="form-field">
+                <label class="form-label" for="access-code">Secret Access Code</label>
+                <div style="display:flex;gap:8px;">
+                  <input
+                    class="input tabular-nums"
+                    id="access-code"
+                    name="accessCode"
+                    type="password"
+                    autocomplete="current-password"
+                    placeholder="e.g. JAS-2026"
+                    required
+                  />
+                  <button type="button" class="btn btn-outline btn-sm" id="toggle-code-visibility" aria-label="Show access code">
+                    Show
+                  </button>
+                </div>
+                <span class="form-hint">Codes are case-insensitive. Keep yours private!</span>
+              </div>
+
+              <button type="submit" class="btn btn-primary btn-lg" id="login-submit-btn">
+                Enter Christmas Party
+              </button>
+            </form>
+
+            <details id="demo-roster-box" open style="margin-top:24px;border-top:1px solid var(--border-subtle);padding-top:16px;">
+              <summary style="cursor:pointer;font-weight:800;color:var(--green);min-height:44px;display:flex;align-items:center;">
+                Demo Mode: Quick-Fill Sample Party Passes
+              </summary>
+              <p style="font-size:0.86rem;color:var(--text-muted);margin:6px 0 12px;">
+                Displayed only in local Demo Mode so you can preview both Organizers (Ms. Jas &amp; John) and Wishers.
+              </p>
+              <div id="demo-roster-list" style="display:grid;gap:8px;"></div>
+            </details>
+          </section>
+
+          <!-- Panel 2: Create Organizer Account & Event -->
+          <section id="panel-create-org" style="display:none;">
+            <div class="section-kicker">Host Registration &amp; Event Setup</div>
+            <h1 style="font-size:1.95rem;margin-bottom:8px;">Create Organizer Account</h1>
+            <p style="color:var(--text-muted);margin-bottom:20px;">
+              Set up your organizer pass and configure the event name, date, venue, and Philippine Peso target budget. You can also add co-organizers.
+            </p>
+
+            <form id="create-org-form" class="form-stack" novalidate>
+              <div class="form-row-2">
+                <div class="form-field">
+                  <label class="form-label" for="org-name">Organizer Name *</label>
+                  <input class="input" id="org-name" type="text" maxlength="40" placeholder="e.g. Ms. Jas" required />
+                </div>
+
+                <div class="form-field">
+                  <label class="form-label" for="org-code">Your Secret Code *</label>
+                  <div style="display:flex;gap:6px;">
+                    <input class="input tabular-nums" id="org-code" type="text" maxlength="20" placeholder="e.g. JAS-888" required />
+                    <button type="button" class="btn btn-outline btn-sm" id="gen-org-code-btn">Generate</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="form-field">
+                <label class="form-label" for="co-org-name">Co-Organizer Name (optional)</label>
+                <input class="input" id="co-org-name" type="text" maxlength="40" placeholder="e.g. John (gets their own Host + Wisher code)" />
+                <span class="form-hint">Add a second organizer account now or add more organizers later in the Host Console.</span>
+              </div>
+
+              <div class="form-field">
+                <label class="form-label" for="setup-event-name">Event Name *</label>
+                <input
+                  class="input"
+                  id="setup-event-name"
+                  type="text"
+                  maxlength="80"
+                  value="Ms. Jas and John's Christmas Party"
+                  required
+                />
+              </div>
+
+              <div class="form-row-2">
+                <div class="form-field">
+                  <label class="form-label" for="setup-event-date">Party Date &amp; Time *</label>
+                  <input class="input" id="setup-event-date" type="datetime-local" value="2026-12-20T16:00" required />
+                </div>
+
+                <div class="form-field">
+                  <label class="form-label" for="setup-budget">Target Budget (₱) *</label>
+                  <div style="display:flex;align-items:center;gap:8px;">
+                    <span style="font-weight:800;font-size:1.1rem;color:var(--green);" aria-hidden="true">₱</span>
+                    <input class="input tabular-nums" id="setup-budget" type="number" min="0" step="1" value="500" required />
+                  </div>
+                </div>
+              </div>
+
+              <div class="form-field">
+                <label class="form-label" for="setup-venue">Party Venue *</label>
+                <input class="input" id="setup-venue" type="text" maxlength="100" placeholder="e.g. Quezon City Clubhouse" required />
+              </div>
+
+              <button type="submit" class="btn btn-green btn-lg" id="create-org-submit-btn">
+                Create Organizer Account &amp; Start Party
+              </button>
+            </form>
+          </section>
+        </div>
+      </div>
+    </main>
+
+    <nav class="mobile-bottom-nav" aria-label="Mobile navigation">
+      <a href="index.html" class="mobile-tab">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
+        <span>Village</span>
+      </a>
+      <a href="login.html" class="mobile-tab is-active">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+        <span>Sign In</span>
+      </a>
+    </nav>
+
+    <script type="module" src="js/auth.js"></script>
+  </body>
+</html>

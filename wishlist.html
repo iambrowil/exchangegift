@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>My Wishlist — Ms. Jas and John's Christmas Party</title>
+    <meta name="description" content="Create, edit, reorder, and preview your private Secret Santa wishlist." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=JetBrains+Mono:wght@500;700&family=Nunito:wght@400;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="css/style.css" />
+    <link rel="stylesheet" href="css/responsive.css" />
+    <link rel="stylesheet" href="css/animations.css" />
+  </head>
+  <body class="has-mobile-nav">
+    <div class="demo-banner">
+      <div class="container demo-banner-inner">
+        <span><strong>Private Wishlist:</strong> Only you and your assigned Secret Santa (after drawing) can see these items.</span>
+        <div style="display:flex;gap:8px;">
+          <button type="button" class="demo-reset-btn" data-sound-toggle aria-pressed="false">Sound On</button>
+          <button type="button" class="demo-reset-btn" data-demo-reset>Reset Demo</button>
+        </div>
+      </div>
+    </div>
+
+    <header class="site-header">
+      <div class="container site-header-inner">
+        <a href="index.html" class="brand-wordmark">Ms. Jas and John's Christmas Party</a>
+        <nav class="desktop-nav" aria-label="Participant navigation">
+          <a href="dashboard.html" class="nav-link">Dashboard</a>
+          <a href="wishlist.html" class="nav-link is-active">My Wishlist</a>
+          <a href="draw.html" class="nav-link">Lucky Wheel</a>
+          <a href="organizer.html" class="nav-link" id="desktop-org-link" style="display:none;">Host Console</a>
+        </nav>
+        <button type="button" class="header-cta" id="logout-btn">Sign Out</button>
+      </div>
+    </header>
+
+    <main class="app-page-shell">
+      <div class="container">
+        <div class="page-intro">
+          <div>
+            <div class="meta-line">
+              <span id="wl-owner-name">Wisher</span>
+              <span class="meta-sep" aria-hidden="true">·</span>
+              <span class="tabular-nums" id="wl-count-label">0 wishes</span>
+              <span class="meta-sep" aria-hidden="true">·</span>
+              <span>Target Budget: <strong id="wl-budget-label">₱500 max</strong></span>
+              <span class="meta-sep" aria-hidden="true">·</span>
+              <span>Private to your Secret Santa</span>
+            </div>
+            <h1>My Christmas Wishlist</h1>
+          </div>
+
+          <div style="display:flex;flex-wrap:wrap;gap:10px;">
+            <button type="button" class="btn btn-outline" id="toggle-preview-btn">Preview Mode</button>
+            <button type="button" class="btn btn-primary" id="open-add-modal-btn">+ Add Wish Item</button>
+          </div>
+        </div>
+
+        <div id="preview-banner" class="alert alert-info" style="display:none;margin-bottom:20px;">
+          <span><strong>Santa Preview Mode:</strong> This is exactly how your wishlist looks to your assigned Secret Santa.</span>
+        </div>
+
+        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;margin-bottom:22px;">
+          <div class="segmented-bar" role="tablist" aria-label="Filter wishlist by priority">
+            <button type="button" class="segmented-btn is-active" data-filter="all">All Wishes</button>
+            <button type="button" class="segmented-btn" data-filter="must_have">Must Have</button>
+            <button type="button" class="segmented-btn" data-filter="would_love">Would Love</button>
+            <button type="button" class="segmented-btn" data-filter="anything">Anything Is Fine</button>
+          </div>
+        </div>
+
+        <div id="wishlist-container" class="wishlist-grid"></div>
+      </div>
+    </main>
+
+    <!-- Add / Edit Wish Modal (Bottom Sheet on Mobile) -->
+    <div class="modal-backdrop" id="wish-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="wish-modal-title">
+      <div class="modal-dialog">
+        <div class="modal-header">
+          <h2 id="wish-modal-title">Add Wish Item</h2>
+          <button type="button" class="btn btn-outline btn-sm" id="close-wish-modal-btn" aria-label="Close modal">Close</button>
+        </div>
+
+        <div id="wish-form-error" class="alert alert-error" role="alert" style="display:none;margin-bottom:14px;"></div>
+
+        <form id="wish-form" class="form-stack" novalidate>
+          <input type="hidden" id="wish-id" />
+
+          <div class="form-field">
+            <label class="form-label" for="wish-name">Gift Name *</label>
+            <input class="input" id="wish-name" type="text" maxlength="90" placeholder="e.g. Dinosaur LEGO Set" required />
+          </div>
+
+          <div class="form-row-2">
+            <div class="form-field">
+              <label class="form-label" for="wish-category">Category</label>
+              <select class="select" id="wish-category">
+                <option value="Toys & Games">Toys &amp; Games</option>
+                <option value="Building Toys">Building Toys</option>
+                <option value="Arts & Crafts">Arts &amp; Crafts</option>
+                <option value="Books & Comics">Books &amp; Comics</option>
+                <option value="Plushies">Plushies</option>
+                <option value="Wearables">Wearables</option>
+                <option value="Treats & Cozy">Treats &amp; Cozy</option>
+                <option value="Room Decor">Room Decor</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+
+            <div class="form-field">
+              <label class="form-label" for="wish-priority">Priority</label>
+              <select class="select" id="wish-priority">
+                <option value="must_have">Must Have</option>
+                <option value="would_love" selected>Would Love</option>
+                <option value="anything">Anything Is Fine</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-field">
+            <label class="form-label" for="wish-description">Description</label>
+            <textarea class="textarea" id="wish-description" maxlength="320" placeholder="Tell your Secret Santa why you like it or which version you want!"></textarea>
+          </div>
+
+          <div class="form-row-2">
+            <div class="form-field">
+              <label class="form-label" for="wish-color">Preferred Colors</label>
+              <input class="input" id="wish-color" type="text" maxlength="50" placeholder="e.g. Red, Blue, Pastel" />
+            </div>
+            <div class="form-field">
+              <label class="form-label" for="wish-size">Preferred Size (optional)</label>
+              <input class="input" id="wish-size" type="text" maxlength="40" placeholder="e.g. Kids Medium" />
+            </div>
+          </div>
+
+          <div class="form-field">
+            <label class="form-label" for="wish-url">Optional Product Link</label>
+            <input class="input" id="wish-url" type="url" placeholder="https://example.com/toy" />
+            <span class="form-hint">Must start with https:// or http://</span>
+          </div>
+
+          <div class="form-field">
+            <label class="form-label" for="wish-image-file">Reference Picture (JPG, PNG, WebP · max 2 MB)</label>
+            <input class="input" id="wish-image-file" type="file" accept="image/jpeg,image/png,image/webp" style="padding:8px;" />
+            <div id="wish-image-preview-wrap" style="display:none;margin-top:8px;align-items:center;gap:12px;">
+              <img id="wish-image-preview" alt="Selected wish preview" style="width:86px;height:68px;object-fit:cover;border-radius:10px;border:1px solid var(--border-subtle);" />
+              <button type="button" class="btn btn-outline btn-sm" id="remove-wish-image-btn">Remove Picture</button>
+            </div>
+          </div>
+
+          <div class="form-field">
+            <label class="form-label" for="wish-notes">Extra Clues / Notes</label>
+            <input class="input" id="wish-notes" type="text" maxlength="160" placeholder="Allergies, favorite characters, or helpful hints" />
+          </div>
+
+          <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:6px;">
+            <button type="button" class="btn btn-outline" id="cancel-wish-btn">Cancel</button>
+            <button type="submit" class="btn btn-green" id="save-wish-btn">Save Wish</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <nav class="mobile-bottom-nav" aria-label="Mobile navigation">
+      <a href="dashboard.html" class="mobile-tab">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
+        <span>Home</span>
+      </a>
+      <a href="wishlist.html" class="mobile-tab is-active">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+        <span>Wishlist</span>
+      </a>
+      <a href="draw.html" class="mobile-tab">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3v9l6.5 3.5"/></svg>
+        <span>Wheel</span>
+      </a>
+      <a href="organizer.html" class="mobile-tab" id="mobile-org-tab" style="display:none;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <span>Host</span>
+      </a>
+    </nav>
+
+    <script type="module" src="js/wishlist.js"></script>
+  </body>
+</html>

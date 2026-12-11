@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Ms. Jas and John's Christmas Party</title>
+    <meta
+      name="description"
+      content="A mobile-first Christmas gift exchange game for Ms. Jas and John's Christmas Party with private wishlists, an animated lucky wheel, and organizer setup."
+    />
+    <meta property="og:title" content="Ms. Jas and John's Christmas Party" />
+    <meta
+      property="og:description"
+      content="A mobile-first Christmas gift exchange game for Ms. Jas and John's Christmas Party with private wishlists, an animated lucky wheel, and organizer setup."
+    />
+    <meta property="og:type" content="website" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=JetBrains+Mono:wght@500;700&family=Nunito:wght@400;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="css/style.css" />
+    <link rel="stylesheet" href="css/responsive.css" />
+    <link rel="stylesheet" href="css/animations.css" />
+  </head>
+  <body class="has-mobile-nav">
+    <div class="demo-banner" id="demo-banner">
+      <div class="container demo-banner-inner">
+        <span>
+          <strong>Demo Mode:</strong> Running with local sample party data. Connect Supabase later for live multi-device play.
+        </span>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <button type="button" class="demo-reset-btn" data-sound-toggle aria-pressed="false">Sound On</button>
+          <button type="button" class="demo-reset-btn" data-demo-reset>Reset Demo</button>
+        </div>
+      </div>
+    </div>
+
+    <header class="site-header">
+      <div class="container site-header-inner">
+        <a href="index.html" class="brand-wordmark">Ms. Jas and John's Christmas Party</a>
+
+        <nav class="desktop-nav" aria-label="Main navigation">
+          <a href="#how-it-works" class="nav-link">How It Works</a>
+          <a href="#party-info" class="nav-link">Party Info</a>
+          <a href="#gift-rules" class="nav-link">Gift Rules</a>
+          <a href="#safety" class="nav-link">Safety</a>
+          <a href="dashboard.html" class="nav-link" id="nav-dashboard-link">Dashboard</a>
+        </nav>
+
+        <a href="login.html" class="header-cta" id="header-cta-btn">Join the Fun</a>
+      </div>
+    </header>
+
+    <main>
+      <section class="hero-section">
+        <div class="snow-layer" id="snow-layer" aria-hidden="true"></div>
+        <div class="container">
+          <div class="hero-lights-strip" aria-hidden="true">
+            <span class="twinkle-bulb"></span><span class="twinkle-bulb"></span><span class="twinkle-bulb"></span>
+            <span class="twinkle-bulb"></span><span class="twinkle-bulb"></span><span class="twinkle-bulb"></span>
+            <span class="twinkle-bulb"></span><span class="twinkle-bulb"></span><span class="twinkle-bulb"></span>
+            <span class="twinkle-bulb"></span><span class="twinkle-bulb"></span><span class="twinkle-bulb"></span>
+          </div>
+
+          <div class="hero-grid" style="margin-top:24px;">
+            <div class="hero-copy">
+              <div class="meta-line" style="color:var(--gold);">
+                <span id="hero-event-name">Ms. Jas and John's Christmas Party</span>
+                <span class="meta-sep" aria-hidden="true">·</span>
+                <span>Christmas Gift Exchange</span>
+              </div>
+              <h1>Let the Christmas Magic Begin!</h1>
+              <p class="hero-subtitle">
+                Step into our snowy toy village! Pick a cheerful holiday character, build your secret gift wishlist,
+                and spin the Christmas Lucky Wheel to discover which friend you will surprise.
+              </p>
+              <div class="hero-actions">
+                <a href="login.html" class="btn btn-primary btn-lg" id="hero-join-btn">Join the Fun</a>
+                <a href="login.html?tab=organizer" class="btn btn-ghost-dark btn-lg">Create Organizer Account</a>
+              </div>
+            </div>
+
+            <div class="hero-artwork-frame">
+              <img
+                src="assets/images/christmas-village-hero.jpg"
+                alt="Snow-covered toy-block Christmas village with glowing cottages, oversized gift boxes, and a giant lit Christmas tree"
+                referrerpolicy="no-referrer"
+              />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="snapshot-strip" id="party-info" aria-label="Party summary">
+        <div class="container">
+          <div class="snapshot-grid">
+            <div class="snapshot-item">
+              <div class="snapshot-label">Party Event</div>
+              <div class="snapshot-value" id="snap-event-name">Ms. Jas and John's Christmas Party</div>
+            </div>
+            <div class="snapshot-item">
+              <div class="snapshot-label">Date &amp; Venue</div>
+              <div class="snapshot-value" id="snap-date-venue">Dec 20 · Maple Clubhouse</div>
+            </div>
+            <div class="snapshot-item">
+              <div class="snapshot-label">Target Budget (PHP)</div>
+              <div class="snapshot-value" id="snap-budget">₱500 max</div>
+            </div>
+            <div class="snapshot-item">
+              <div class="snapshot-label">Wishers Joined</div>
+              <div class="snapshot-value tabular-nums" id="snap-count">6 Wishers</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="how-it-works">
+        <div class="container">
+          <div class="section-header">
+            <div class="section-kicker">3 Easy Steps</div>
+            <h2>How the Gift Exchange Works</h2>
+            <p class="section-lead">
+              No confusing forms or emails—just your party name, your secret access code, and three festive steps.
+            </p>
+          </div>
+
+          <div class="steps-grid">
+            <article class="card step-card">
+              <span class="step-number">1</span>
+              <h3>Enter with Your Secret Code</h3>
+              <p>
+                Ask your party host for your private pass code, sign in to your cozy dashboard, and choose a cartoon
+                holiday avatar.
+              </p>
+            </article>
+
+            <article class="card step-card">
+              <span class="step-number">2</span>
+              <h3>Build Your Private Wishlist</h3>
+              <p>
+                Add toys, crafts, books, favorite colors, and pictures. Only the Secret Santa assigned to you can see
+                your wishes!
+              </p>
+            </article>
+
+            <article class="card step-card">
+              <span class="step-number">3</span>
+              <h3>Spin the Christmas Wheel</h3>
+              <p>
+                Once the host starts the official draw, spin the lucky wheel to reveal your mystery friend and plan the
+                best surprise gift.
+              </p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="gift-rules" style="padding-top:12px;">
+        <div class="container">
+          <div class="workshop-split">
+            <div class="workshop-media">
+              <img
+                src="assets/images/santa-workshop-gifts.jpg"
+                alt="Warm toy workshop filled with colorful wrapped Christmas presents and glowing lights"
+                referrerpolicy="no-referrer"
+                loading="lazy"
+              />
+            </div>
+
+            <div class="card" id="safety">
+              <div class="section-kicker">Party Guidelines &amp; Kid Safety</div>
+              <h2>Fair, Private &amp; Built for Kids</h2>
+              <p class="section-lead" style="margin-top:8px;">
+                Every rule is designed so kids have fun safely while keeping the Secret Santa mystery intact.
+              </p>
+
+              <ul class="rules-list">
+                <li>
+                  <span class="rule-check" aria-hidden="true">1</span>
+                  <div>
+                    <strong>Zero Personal Info Collected</strong>
+                    <p style="color:var(--text-muted);font-size:0.94rem;">
+                      No home addresses, phone numbers, birthdates, or child emails—just a first name or nickname and a
+                      host-issued code.
+                    </p>
+                  </div>
+                </li>
+                <li>
+                  <span class="rule-check" aria-hidden="true">2</span>
+                  <div>
+                    <strong>Fair 1-to-1 Secret Santa Matching</strong>
+                    <p style="color:var(--text-muted);font-size:0.94rem;">
+                      Everyone gives one gift and receives one gift. Nobody can ever draw themselves, and not even the
+                      host sees everyone's match.
+                    </p>
+                  </div>
+                </li>
+                <li>
+                  <span class="rule-check" aria-hidden="true">3</span>
+                  <div>
+                    <strong>Stick to the Gift Budget</strong>
+                    <p style="color:var(--text-muted);font-size:0.94rem;">
+                      Keep gifts within <span id="rules-budget">₱500 max</span>, wrap them neatly, and attach a tag with
+                      your friend's name—not yours!
+                    </p>
+                  </div>
+                </li>
+              </ul>
+
+              <div style="margin-top:22px;display:flex;flex-wrap:wrap;gap:12px;">
+                <a href="login.html" class="btn btn-green">Open My Wisher Pass</a>
+                <a href="draw.html" class="btn btn-outline">Preview Lucky Wheel</a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <span>Ms. Jas and John's Christmas Party · Holiday Gift Exchange</span>
+        <div class="footer-links">
+          <a href="login.html">Participant Login</a>
+          <a href="dashboard.html">Wisher Dashboard</a>
+          <a href="wishlist.html">My Wishlist</a>
+          <a href="draw.html">Lucky Wheel</a>
+          <a href="organizer.html">Host Console</a>
+        </div>
+      </div>
+    </footer>
+
+    <nav class="mobile-bottom-nav" aria-label="Mobile quick navigation">
+      <a href="index.html" class="mobile-tab is-active">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
+        <span>Village</span>
+      </a>
+      <a href="#how-it-works" class="mobile-tab">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v4l3 2"/></svg>
+        <span>Steps</span>
+      </a>
+      <a href="#gift-rules" class="mobile-tab">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="8" width="18" height="13" rx="2"/><path d="M12 8v13M3 12h18"/></svg>
+        <span>Rules</span>
+      </a>
+      <a href="login.html" class="mobile-tab">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+        <span>Join</span>
+      </a>
+    </nav>
+
+    <script type="module">
+      import { db } from './js/supabase.js';
+      import { initSnowfall, initSharedChrome, formatDateFriendly, formatPesoBudget } from './js/app.js';
+
+      initSnowfall('snow-layer', 24);
+      initSharedChrome(async () => {
+        await db.resetDemo();
+        window.location.reload();
+      });
+
+      async function hydrateLanding() {
+        const { event, participantCount } = await db.getPublicLandingData();
+        const session = db.getSession();
+
+        document.getElementById('hero-event-name').textContent = event.name;
+        document.getElementById('snap-event-name').textContent = event.name;
+        document.getElementById('snap-date-venue').textContent = `${formatDateFriendly(event.event_date)} · ${event.venue}`;
+        const budgetText = formatPesoBudget(event.gift_budget);
+        document.getElementById('snap-budget').textContent = budgetText;
+        document.getElementById('rules-budget').textContent = budgetText;
+        document.getElementById('snap-count').textContent = `${participantCount} Wishers`;
+
+        if (session) {
+          const cta = document.getElementById('header-cta-btn');
+          const heroBtn = document.getElementById('hero-join-btn');
+          cta.textContent = 'Go to Dashboard';
+          cta.href = 'dashboard.html';
+          heroBtn.textContent = `Continue as ${session.displayName}`;
+          heroBtn.href = 'dashboard.html';
+        }
+      }
+
+      hydrateLanding();
+    </script>
+  </body>
+</html>

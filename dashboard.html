@@ -1,0 +1,388 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>My Wisher Dashboard — Ms. Jas and John's Christmas Party</title>
+    <meta name="description" content="Manage your holiday character, wishlist readiness, gift prep progress, and Secret Santa status." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=JetBrains+Mono:wght@500;700&family=Nunito:wght@400;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="css/style.css" />
+    <link rel="stylesheet" href="css/responsive.css" />
+    <link rel="stylesheet" href="css/animations.css" />
+  </head>
+  <body class="has-mobile-nav">
+    <div class="demo-banner">
+      <div class="container demo-banner-inner">
+        <span><strong>Demo Mode:</strong> Changes save locally in your browser.</span>
+        <div style="display:flex;gap:8px;">
+          <button type="button" class="demo-reset-btn" data-sound-toggle aria-pressed="false">Sound On</button>
+          <button type="button" class="demo-reset-btn" data-demo-reset>Reset Demo</button>
+        </div>
+      </div>
+    </div>
+
+    <header class="site-header">
+      <div class="container site-header-inner">
+        <a href="index.html" class="brand-wordmark">Ms. Jas and John's Christmas Party</a>
+
+        <nav class="desktop-nav" aria-label="Participant navigation">
+          <a href="dashboard.html" class="nav-link is-active">Dashboard</a>
+          <a href="wishlist.html" class="nav-link">My Wishlist</a>
+          <a href="draw.html" class="nav-link">Lucky Wheel</a>
+          <a href="organizer.html" class="nav-link" id="desktop-org-link" style="display:none;">Host Console</a>
+        </nav>
+
+        <button type="button" class="header-cta" id="logout-btn">Sign Out</button>
+      </div>
+    </header>
+
+    <main class="app-page-shell">
+      <div class="container">
+        <div class="page-intro">
+          <div style="display:flex;align-items:center;gap:16px;">
+            <div id="hero-avatar-slot"></div>
+            <div>
+              <div class="meta-line">
+                <span id="role-label">Wisher</span>
+                <span class="meta-sep" aria-hidden="true">·</span>
+                <span id="event-title-meta">Loading party...</span>
+              </div>
+              <h1 style="font-size:clamp(1.6rem,3vw,2.2rem);" id="welcome-heading">Welcome!</h1>
+            </div>
+          </div>
+
+          <div style="display:flex;flex-wrap:wrap;gap:10px;">
+            <a href="organizer.html" class="btn btn-gold" id="switch-to-host-btn" style="display:none;">
+              Open Host Console
+            </a>
+            <a href="wishlist.html" class="btn btn-green">Edit My Wishlist</a>
+          </div>
+        </div>
+
+        <div class="dashboard-grid">
+          <!-- Left Primary Column -->
+          <div style="display:flex;flex-direction:column;gap:22px;">
+            <!-- Secret Santa Status Hero Card -->
+            <section class="card-dark" aria-labelledby="draw-status-heading">
+              <div class="section-kicker">Secret Santa Draw Status</div>
+              <h2 id="draw-status-heading" style="margin-bottom:8px;">Getting Ready for Gift Magic</h2>
+              <p id="draw-status-copy" style="color:var(--text-light-muted);margin-bottom:18px;"></p>
+              <div id="draw-status-actions" style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;"></div>
+            </section>
+
+            <!-- Quick Actions -->
+            <section class="action-cards-grid" aria-label="Quick actions">
+              <article class="action-tile">
+                <div>
+                  <div class="meta-line">
+                    <span id="wishlist-status-text">Checking wishlist...</span>
+                    <span class="meta-sep" aria-hidden="true">·</span>
+                    <span class="tabular-nums" id="wishlist-count-text">0 items</span>
+                  </div>
+                  <h3 style="margin-top:8px;">My Wishlist</h3>
+                  <p style="color:var(--text-muted);font-size:0.93rem;margin-top:6px;">
+                    Add favorite toys, books, colors, sizes, and pictures for your Secret Santa.
+                  </p>
+                </div>
+                <a href="wishlist.html" class="btn btn-green">Manage Wishlist</a>
+              </article>
+
+              <article class="action-tile">
+                <div>
+                  <div class="meta-line">
+                    <span id="wheel-status-text">Lucky Wheel</span>
+                    <span class="meta-sep" aria-hidden="true">·</span>
+                    <span>1-to-1 Match</span>
+                  </div>
+                  <h3 style="margin-top:8px;">Christmas Lucky Wheel</h3>
+                  <p style="color:var(--text-muted);font-size:0.93rem;margin-top:6px;">
+                    Spin the festive wheel once the host starts the draw to reveal your friend's wishlist.
+                  </p>
+                </div>
+                <a href="draw.html" class="btn btn-primary" id="wheel-tile-btn">Go to Lucky Wheel</a>
+              </article>
+            </section>
+
+            <!-- Gift Preparation Progress -->
+            <section class="card" aria-labelledby="prep-heading">
+              <div class="section-kicker">My Gift Mission</div>
+              <h3 id="prep-heading">Gift Preparation Progress</h3>
+              <p style="color:var(--text-muted);font-size:0.94rem;margin-top:4px;">
+                Tap each milestone as you get your Secret Santa gift ready for the party.
+              </p>
+
+              <div class="prep-steps" id="prep-steps-list">
+                <button type="button" class="prep-step-btn" data-prep="not_started">1. Waiting / Planning</button>
+                <button type="button" class="prep-step-btn" data-prep="picked">2. Picked Gift Idea</button>
+                <button type="button" class="prep-step-btn" data-prep="wrapped">3. Bought &amp; Wrapped</button>
+                <button type="button" class="prep-step-btn" data-prep="ready">4. Ready for Party!</button>
+              </div>
+            </section>
+
+            <!-- Character Avatar Picker -->
+            <section class="card" aria-labelledby="avatar-heading">
+              <div class="section-kicker">Your Holiday Character</div>
+              <h3 id="avatar-heading">Choose Your Avatar</h3>
+              <p style="color:var(--text-muted);font-size:0.93rem;margin:4px 0 14px;">
+                Pick the character badge shown on the Lucky Wheel and your Secret Santa reveal card.
+              </p>
+              <div class="avatar-picker-grid" id="avatar-picker-grid"></div>
+            </section>
+          </div>
+
+          <!-- Right Sidebar Column -->
+          <aside style="display:flex;flex-direction:column;gap:22px;">
+            <!-- Event Countdown & Details -->
+            <section class="card-dark" aria-labelledby="countdown-heading">
+              <div class="section-kicker">Party Countdown</div>
+              <h3 id="countdown-heading">Time Until Gift Swap</h3>
+              <div class="countdown-box" aria-live="off">
+                <div class="countdown-cell">
+                  <span class="countdown-num" id="cd-days">00</span>
+                  <span class="countdown-unit">Days</span>
+                </div>
+                <div class="countdown-cell">
+                  <span class="countdown-num" id="cd-hours">00</span>
+                  <span class="countdown-unit">Hours</span>
+                </div>
+                <div class="countdown-cell">
+                  <span class="countdown-num" id="cd-mins">00</span>
+                  <span class="countdown-unit">Mins</span>
+                </div>
+                <div class="countdown-cell">
+                  <span class="countdown-num" id="cd-secs">00</span>
+                  <span class="countdown-unit">Secs</span>
+                </div>
+              </div>
+
+              <div style="margin-top:18px;padding-top:16px;border-top:1px solid var(--border-on-dark);display:grid;gap:10px;font-size:0.92rem;">
+                <div><strong>Venue:</strong> <span id="info-venue"></span></div>
+                <div><strong>Gift Budget:</strong> <span id="info-budget"></span></div>
+                <div><strong>Wishlist Due:</strong> <span id="info-wl-due"></span></div>
+                <p id="info-desc" style="color:var(--text-light-muted);font-size:0.88rem;margin-top:4px;"></p>
+              </div>
+            </section>
+
+            <!-- Announcements -->
+            <section class="card" aria-labelledby="ann-heading">
+              <div class="section-kicker">Host Updates</div>
+              <h3 id="ann-heading" style="margin-bottom:14px;">Party Announcements</h3>
+              <div id="announcements-list" style="display:flex;flex-direction:column;gap:14px;"></div>
+            </section>
+          </aside>
+        </div>
+      </div>
+    </main>
+
+    <nav class="mobile-bottom-nav" id="mobile-bottom-nav" aria-label="Mobile navigation">
+      <a href="dashboard.html" class="mobile-tab is-active">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
+        <span>Home</span>
+      </a>
+      <a href="wishlist.html" class="mobile-tab">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+        <span>Wishlist</span>
+      </a>
+      <a href="draw.html" class="mobile-tab">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3v9l6.5 3.5"/></svg>
+        <span>Wheel</span>
+      </a>
+      <a href="organizer.html" class="mobile-tab" id="mobile-org-tab" style="display:none;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <span>Host</span>
+      </a>
+    </nav>
+
+    <script type="module">
+      import { db } from './js/supabase.js';
+      import {
+        AVATARS,
+        renderAvatarHtml,
+        escapeHtml,
+        initSharedChrome,
+        startCountdown,
+        formatDateFriendly,
+        formatPesoBudget,
+        soundFX
+      } from './js/app.js';
+
+      initSharedChrome(async () => {
+        await db.resetDemo();
+        window.location.href = 'login.html';
+      });
+
+      document.getElementById('logout-btn').addEventListener('click', () => {
+        db.logout();
+        window.location.href = 'login.html';
+      });
+
+      let countdownTimer = null;
+
+      async function loadDashboard() {
+        const session = db.getSession();
+        if (!session) {
+          window.location.href = 'login.html';
+          return;
+        }
+
+        let data;
+        try {
+          data = await db.getDashboardData();
+        } catch {
+          window.location.href = 'login.html';
+          return;
+        }
+
+        const { me, event, myWishlistCount, hasDrawn, recipient, announcements } = data;
+
+        document.getElementById('welcome-heading').textContent = `Hi, ${me.display_name}!`;
+        document.getElementById('role-label').textContent =
+          me.role === 'organizer' ? 'Host & Wisher' : 'Wisher';
+        document.getElementById('event-title-meta').textContent = event.name;
+        document.getElementById('hero-avatar-slot').innerHTML = renderAvatarHtml(me.avatar, 'avatar-circle-lg');
+
+        if (me.role === 'organizer') {
+          document.getElementById('desktop-org-link').style.display = 'inline-block';
+          document.getElementById('switch-to-host-btn').style.display = 'inline-flex';
+          document.getElementById('mobile-org-tab').style.display = 'flex';
+        }
+
+        // Wishlist tile
+        document.getElementById('wishlist-count-text').textContent =
+          `${myWishlistCount} ${myWishlistCount === 1 ? 'wish' : 'wishes'}`;
+        document.getElementById('wishlist-status-text').textContent =
+          myWishlistCount > 0 ? 'Wishlist Ready' : 'Needs Wishes';
+
+        // Draw status card
+        const drawHeading = document.getElementById('draw-status-heading');
+        const drawCopy = document.getElementById('draw-status-copy');
+        const drawActions = document.getElementById('draw-status-actions');
+        const wheelStatusText = document.getElementById('wheel-status-text');
+
+        if (!hasDrawn) {
+          drawHeading.textContent = 'Waiting for the Official Draw';
+          drawCopy.textContent =
+            'Your party host has not started the Secret Santa drawing yet. Add your favorite wishes before the deadline so your match knows what you want!';
+          wheelStatusText.textContent = 'Opening Soon';
+          drawActions.innerHTML = `
+            <a href="wishlist.html" class="btn btn-gold">Add Wishes Now</a>
+            <a href="draw.html" class="btn btn-ghost-dark">Preview Lucky Wheel</a>
+          `;
+        } else if (!me.has_viewed_assignment) {
+          drawHeading.textContent = 'The Official Draw Is Live!';
+          drawCopy.textContent =
+            'Your Secret Santa match is locked in and waiting inside the Christmas Lucky Wheel. Spin the wheel to discover who you got!';
+          wheelStatusText.textContent = 'Ready to Spin';
+          drawActions.innerHTML = `
+            <a href="draw.html" class="btn btn-primary btn-lg">SPIN THE WHEEL!</a>
+          `;
+        } else if (recipient) {
+          drawHeading.textContent = `You Are Secret Santa for ${recipient.display_name}!`;
+          drawCopy.textContent =
+            'Keep it a secret until gift exchange day! Check their private wishlist anytime to pick the perfect gift.';
+          wheelStatusText.textContent = 'Match Revealed';
+          drawActions.innerHTML = `
+            <div style="display:flex;align-items:center;gap:12px;">
+              ${renderAvatarHtml(recipient.avatar)}
+              <div>
+                <div style="font-weight:800;font-size:1.05rem;">${escapeHtml(recipient.display_name)}</div>
+                <div style="font-size:0.84rem;color:var(--text-light-muted);">Your assigned recipient</div>
+              </div>
+            </div>
+            <a href="draw.html#recipient-wishlist" class="btn btn-gold">View ${escapeHtml(recipient.display_name)}'s Wishlist</a>
+          `;
+        }
+
+        // Countdown & event info
+        document.getElementById('info-venue').textContent = event.venue;
+        document.getElementById('info-budget').textContent = formatPesoBudget(event.gift_budget);
+        document.getElementById('info-wl-due').textContent = formatDateFriendly(event.wishlist_deadline);
+        document.getElementById('info-desc').textContent = event.description;
+
+        if (countdownTimer) clearInterval(countdownTimer);
+        countdownTimer = startCountdown(event.event_date, {
+          days: document.getElementById('cd-days'),
+          hours: document.getElementById('cd-hours'),
+          mins: document.getElementById('cd-mins'),
+          secs: document.getElementById('cd-secs')
+        });
+
+        // Gift preparation milestones
+        const prepBtns = document.querySelectorAll('[data-prep]');
+        const renderPrep = (currentStage) => {
+          prepBtns.forEach((btn) => {
+            const active = btn.getAttribute('data-prep') === currentStage;
+            btn.classList.toggle('is-done', active);
+            btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+          });
+        };
+        renderPrep(me.prep_stage || 'not_started');
+
+        prepBtns.forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            const stage = btn.getAttribute('data-prep');
+            await db.updatePrepStage(stage);
+            renderPrep(stage);
+            soundFX.playChime();
+          });
+        });
+
+        // Avatar Picker
+        const picker = document.getElementById('avatar-picker-grid');
+        const renderPicker = (selectedId) => {
+          picker.innerHTML = AVATARS.map(
+            (av) => `
+            <button
+              type="button"
+              class="avatar-option ${av.id === selectedId ? 'is-selected' : ''}"
+              data-avatar-id="${av.id}"
+              aria-pressed="${av.id === selectedId ? 'true' : 'false'}"
+            >
+              ${renderAvatarHtml(av.id)}
+              <span class="avatar-option-label">${escapeHtml(av.name)}</span>
+            </button>
+          `
+          ).join('');
+
+          picker.querySelectorAll('[data-avatar-id]').forEach((btn) => {
+            btn.addEventListener('click', async () => {
+              const id = btn.getAttribute('data-avatar-id');
+              await db.updateMyAvatar(id);
+              document.getElementById('hero-avatar-slot').innerHTML = renderAvatarHtml(id, 'avatar-circle-lg');
+              renderPicker(id);
+              soundFX.playChime();
+            });
+          });
+        };
+        renderPicker(me.avatar);
+
+        // Announcements
+        const annList = document.getElementById('announcements-list');
+        if (!announcements.length) {
+          annList.innerHTML = `<p style="color:var(--text-muted);">No announcements yet. Check back soon!</p>`;
+        } else {
+          annList.innerHTML = announcements
+            .map(
+              (ann) => `
+            <article style="padding-bottom:14px;border-bottom:1px solid var(--border-subtle);">
+              <div class="meta-line" style="font-size:0.78rem;margin-bottom:4px;">
+                <span>${formatDateFriendly(ann.created_at)}</span>
+              </div>
+              <h4 style="font-size:1.02rem;margin-bottom:4px;">${escapeHtml(ann.title)}</h4>
+              <p style="font-size:0.92rem;color:var(--text-muted);">${escapeHtml(ann.message)}</p>
+            </article>
+          `
+            )
+            .join('');
+        }
+      }
+
+      loadDashboard();
+    </script>
+  </body>
+</html>
