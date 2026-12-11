@@ -26,6 +26,7 @@ CREATE TABLE IF NOT EXISTS public.participants (
   event_id UUID NOT NULL REFERENCES public.events(id) ON DELETE CASCADE,
   display_name TEXT NOT NULL,
   access_code_hash TEXT NOT NULL,
+  share_code TEXT DEFAULT '',
   auth_user_id UUID REFERENCES auth.users(id) ON DELETE SET NULL,
   role TEXT NOT NULL DEFAULT 'participant'
     CHECK (role IN ('organizer', 'participant')),
@@ -100,3 +101,37 @@ CREATE TABLE IF NOT EXISTS public.login_rate_limits (
   locked_until TIMESTAMPTZ,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+-- 7. PARTY SOCIALS POSTS & CHEERS
+CREATE TABLE IF NOT EXISTS public.social_posts (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  event_id UUID NOT NULL REFERENCES public.events(id) ON DELETE CASCADE,
+  author_id UUID NOT NULL REFERENCES public.participants(id) ON DELETE CASCADE,
+  message TEXT DEFAULT '',
+  image_path TEXT DEFAULT '',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_social_posts_event_created
+  ON public.social_posts (event_id, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS public.social_cheers (
+  post_id UUID NOT NULL REFERENCES public.social_posts(id) ON DELETE CASCADE,
+  participant_id UUID NOT NULL REFERENCES public.participants(id) ON DELETE CASCADE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  PRIMARY KEY (post_id, participant_id)
+);
+
+-- 8. ANONYMOUS SECRET SANTA <-> WISHER CHAT
+CREATE TABLE IF NOT EXISTS public.secret_chats (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  event_id UUID NOT NULL REFERENCES public.events(id) ON DELETE CASCADE,
+  assignment_id UUID NOT NULL REFERENCES public.draw_assignments(id) ON DELETE CASCADE,
+  sender_role TEXT NOT NULL CHECK (sender_role IN ('santa', 'wisher')),
+  message TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_secret_chats_assignment_created
+  ON public.secret_chats (assignment_id, created_at ASC);
+

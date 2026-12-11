@@ -77,6 +77,7 @@ serve(async (req) => {
         event_id: eventRow.id,
         display_name: organizerName,
         access_code_hash: orgHash,
+        share_code: accessCode,
         role: "organizer",
         avatar: "elf",
       })
@@ -97,6 +98,7 @@ serve(async (req) => {
         event_id: eventRow.id,
         display_name: coOrganizerName,
         access_code_hash: coHash,
+        share_code: coCode,
         role: "organizer",
         avatar: "bear",
       });

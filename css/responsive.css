@@ -140,4 +140,13 @@
   .site-footer {
     padding-bottom: 84px;
   }
+
+  .chat-bubble {
+    max-width: 90%;
+  }
+
+  .chat-composer {
+    flex-direction: column;
+    align-items: stretch;
+  }
 }

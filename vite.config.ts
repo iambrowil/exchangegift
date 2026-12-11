@@ -33,6 +33,7 @@ export default defineConfig(() => {
           dashboard: path.resolve(__dirname, 'dashboard.html'),
           wishlist: path.resolve(__dirname, 'wishlist.html'),
           draw: path.resolve(__dirname, 'draw.html'),
+          social: path.resolve(__dirname, 'social.html'),
           organizer: path.resolve(__dirname, 'organizer.html'),
         },
       },

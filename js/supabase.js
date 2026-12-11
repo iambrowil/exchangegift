@@ -308,7 +308,28 @@ function createInitialSeedData() {
         message: 'Keep gifts around ₱500—handmade cards and drawings are always welcome alongside your gift!',
         created_at: now
       }
-    ]
+    ],
+    social_posts: [
+      {
+        id: 'post-1',
+        event_id: eventId,
+        author_id: 'p-jas',
+        message: "Welcome to our Party Socials wall! Share what holiday snacks you're excited for or drop a cheerful hello to everyone.",
+        image_path: '',
+        cheers: ['p-john', 'p-leo'],
+        created_at: now
+      },
+      {
+        id: 'post-2',
+        event_id: eventId,
+        author_id: 'p-john',
+        message: "Reminder from John: Once the draw starts, use Secret Santa Chat to ask your Wisher about colors or sizes without spoiling the surprise!",
+        image_path: '',
+        cheers: ['p-jas', 'p-maya'],
+        created_at: now
+      }
+    ],
+    secret_chats: []
   };
 }
 
@@ -321,6 +342,19 @@ class DemoAdapter {
         p.access_code_hash = await hashAccessCode(p.access_code_plain_demo);
       }
       this.writeDb(db);
+    } else {
+      let upgraded = false;
+      if (!Array.isArray(db.social_posts)) {
+        db.social_posts = [];
+        upgraded = true;
+      }
+      if (!Array.isArray(db.secret_chats)) {
+        db.secret_chats = [];
+        upgraded = true;
+      }
+      if (upgraded) {
+        this.writeDb(db);
+      }
     }
     return db;
   }
@@ -660,6 +694,7 @@ class DemoAdapter {
       display_name: p.display_name,
       role: p.role,
       avatar: p.avatar,
+      access_code: p.access_code_plain_demo || '',
       is_active: p.is_active,
       has_completed_wishlist: p.has_completed_wishlist,
       has_viewed_assignment: p.has_viewed_assignment,
@@ -765,7 +800,19 @@ class DemoAdapter {
           message: `Party is at ${venue}. Target gift budget is ₱${giftBudget}. Add your wishlist items before the draw!`,
           created_at: now
         }
-      ]
+      ],
+      social_posts: [
+        {
+          id: `post-${Date.now()}`,
+          event_id: eventId,
+          author_id: orgId,
+          message: `Welcome to ${eventName}! Feel free to share festive updates or gift clues here.`,
+          image_path: '',
+          cheers: [],
+          created_at: now
+        }
+      ],
+      secret_chats: []
     };
 
     this.writeDb(freshDb);
@@ -975,6 +1022,212 @@ class DemoAdapter {
     const db = await this.ensureReady();
     db.announcements = db.announcements.filter((a) => a.id !== annId);
     this.writeDb(db);
+  }
+
+  // Social Party Wall methods (accessible to any signed-in participant)
+  async getSocialPosts() {
+    const me = await this.getCurrentParticipant();
+    if (!me) throw new Error('Not signed in.');
+    const db = await this.ensureReady();
+    const byId = new Map(db.participants.map((p) => [p.id, p]));
+
+    const posts = [...db.social_posts]
+      .sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
+      .map((post) => {
+        const author = byId.get(post.author_id);
+        const cheers = Array.isArray(post.cheers) ? post.cheers : [];
+        return {
+          id: post.id,
+          author_id: post.author_id,
+          author_name: author ? author.display_name : 'Party Guest',
+          author_avatar: author ? author.avatar : 'elf',
+          author_role: author ? author.role : 'participant',
+          message: post.message || '',
+          image_path: post.image_path || '',
+          cheer_count: cheers.length,
+          has_cheered: cheers.includes(me.id),
+          can_delete: post.author_id === me.id || me.role === 'organizer',
+          created_at: post.created_at
+        };
+      });
+
+    return { me, event: db.event, posts };
+  }
+
+  async createSocialPost({ message, image_path = '' }) {
+    const me = await this.getCurrentParticipant();
+    if (!me) throw new Error('Not signed in.');
+    const cleanMsg = String(message || '').trim().slice(0, 500);
+    const cleanImg = typeof image_path === 'string' && image_path.startsWith('data:image/')
+      ? image_path
+      : '';
+
+    if (!cleanMsg && !cleanImg) {
+      throw new Error('Please write a message or attach a picture before posting.');
+    }
+
+    const db = await this.ensureReady();
+    db.social_posts.unshift({
+      id: `post-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+      event_id: db.event.id,
+      author_id: me.id,
+      message: cleanMsg,
+      image_path: cleanImg,
+      cheers: [],
+      created_at: new Date().toISOString()
+    });
+    this.writeDb(db);
+    return this.getSocialPosts();
+  }
+
+  async toggleSocialCheer(postId) {
+    const me = await this.getCurrentParticipant();
+    if (!me) throw new Error('Not signed in.');
+    const db = await this.ensureReady();
+    const post = db.social_posts.find((p) => p.id === postId);
+    if (!post) throw new Error('Post not found.');
+    if (!Array.isArray(post.cheers)) post.cheers = [];
+    if (post.cheers.includes(me.id)) {
+      post.cheers = post.cheers.filter((id) => id !== me.id);
+    } else {
+      post.cheers.push(me.id);
+    }
+    this.writeDb(db);
+    return this.getSocialPosts();
+  }
+
+  async deleteSocialPost(postId) {
+    const me = await this.getCurrentParticipant();
+    if (!me) throw new Error('Not signed in.');
+    const db = await this.ensureReady();
+    const post = db.social_posts.find((p) => p.id === postId);
+    if (!post) throw new Error('Post not found.');
+    if (post.author_id !== me.id && me.role !== 'organizer') {
+      throw new Error('You can only delete your own posts.');
+    }
+    db.social_posts = db.social_posts.filter((p) => p.id !== postId);
+    this.writeDb(db);
+    return this.getSocialPosts();
+  }
+
+  // Anonymous Secret Santa <-> Wisher Private Chat
+  async getSecretChatThreads() {
+    const me = await this.getCurrentParticipant();
+    if (!me) throw new Error('Not signed in.');
+    const db = await this.ensureReady();
+    const drawActive = db.event.event_status === 'drawn' || db.event.event_status === 'locked';
+
+    if (!drawActive) {
+      return {
+        me,
+        event: db.event,
+        drawActive: false,
+        recipient: null,
+        hasMySanta: false,
+        recipientThread: [],
+        santaThread: []
+      };
+    }
+
+    const myOut = db.draw_assignments.find((a) => a.giver_id === me.id);
+    const recipientRow = myOut
+      ? db.participants.find((p) => p.id === myOut.recipient_id)
+      : null;
+
+    const myIn = db.draw_assignments.find((a) => a.recipient_id === me.id);
+
+    const recipientThread = myOut
+      ? db.secret_chats
+          .filter((c) => c.giver_id === me.id && c.recipient_id === myOut.recipient_id)
+          .sort((a, b) => new Date(a.created_at) - new Date(b.created_at))
+          .map((c) => ({
+            id: c.id,
+            is_mine: c.sender_role === 'santa',
+            sender_label:
+              c.sender_role === 'santa'
+                ? 'You (as Secret Santa)'
+                : recipientRow
+                  ? recipientRow.display_name
+                  : 'Your Wisher',
+            message: c.message,
+            created_at: c.created_at
+          }))
+      : [];
+
+    // Privacy guard: NEVER expose myIn.giver_id, real name, or avatar in santaThread!
+    const santaThread = myIn
+      ? db.secret_chats
+          .filter((c) => c.recipient_id === me.id && c.giver_id === myIn.giver_id)
+          .sort((a, b) => new Date(a.created_at) - new Date(b.created_at))
+          .map((c) => ({
+            id: c.id,
+            is_mine: c.sender_role === 'wisher',
+            sender_label: c.sender_role === 'wisher' ? 'You' : 'Your Secret Santa',
+            message: c.message,
+            created_at: c.created_at
+          }))
+      : [];
+
+    return {
+      me,
+      event: db.event,
+      drawActive: true,
+      recipient: recipientRow
+        ? { id: recipientRow.id, display_name: recipientRow.display_name, avatar: recipientRow.avatar }
+        : null,
+      hasMySanta: Boolean(myIn),
+      recipientThread,
+      santaThread
+    };
+  }
+
+  async sendSecretChatMessage(threadType, message) {
+    const me = await this.getCurrentParticipant();
+    if (!me) throw new Error('Not signed in.');
+    const db = await this.ensureReady();
+    const drawActive = db.event.event_status === 'drawn' || db.event.event_status === 'locked';
+    if (!drawActive) {
+      throw new Error('Secret Santa Chat opens after the official drawing!');
+    }
+
+    const cleanMsg = String(message || '').trim().slice(0, 400);
+    if (!cleanMsg) {
+      throw new Error('Please type a message before sending.');
+    }
+
+    const now = new Date().toISOString();
+    if (threadType === 'to_recipient') {
+      const myOut = db.draw_assignments.find((a) => a.giver_id === me.id);
+      if (!myOut) throw new Error('Your recipient assignment was not found.');
+      db.secret_chats.push({
+        id: `chat-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+        event_id: db.event.id,
+        assignment_id: myOut.id,
+        giver_id: myOut.giver_id,
+        recipient_id: myOut.recipient_id,
+        sender_role: 'santa',
+        message: cleanMsg,
+        created_at: now
+      });
+    } else if (threadType === 'to_santa') {
+      const myIn = db.draw_assignments.find((a) => a.recipient_id === me.id);
+      if (!myIn) throw new Error('Your Secret Santa assignment was not found.');
+      db.secret_chats.push({
+        id: `chat-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+        event_id: db.event.id,
+        assignment_id: myIn.id,
+        giver_id: myIn.giver_id,
+        recipient_id: myIn.recipient_id,
+        sender_role: 'wisher',
+        message: cleanMsg,
+        created_at: now
+      });
+    } else {
+      throw new Error('Invalid chat thread.');
+    }
+
+    this.writeDb(db);
+    return this.getSecretChatThreads();
   }
 }
 

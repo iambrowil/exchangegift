@@ -102,6 +102,70 @@ CREATE POLICY announcements_select_event ON public.announcements
 CREATE POLICY announcements_manage_organizer ON public.announcements
   FOR ALL USING (event_id = public.current_event_id() AND public.is_event_organizer());
 
+-- SOCIAL POSTS & CHEERS (Event-wide sharing for authenticated participants):
+ALTER TABLE public.social_posts ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.social_cheers ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.secret_chats ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY social_posts_select_event ON public.social_posts
+  FOR SELECT USING (event_id = public.current_event_id());
+
+CREATE POLICY social_posts_insert_self ON public.social_posts
+  FOR INSERT WITH CHECK (
+    event_id = public.current_event_id()
+    AND author_id = public.current_participant_id()
+  );
+
+CREATE POLICY social_posts_delete_owner_or_organizer ON public.social_posts
+  FOR DELETE USING (
+    event_id = public.current_event_id()
+    AND (author_id = public.current_participant_id() OR public.is_event_organizer())
+  );
+
+CREATE POLICY social_cheers_select_event ON public.social_cheers
+  FOR SELECT USING (
+    EXISTS (
+      SELECT 1 FROM public.social_posts sp
+      WHERE sp.id = social_cheers.post_id
+        AND sp.event_id = public.current_event_id()
+    )
+  );
+
+CREATE POLICY social_cheers_manage_self ON public.social_cheers
+  FOR ALL USING (participant_id = public.current_participant_id())
+  WITH CHECK (participant_id = public.current_participant_id());
+
+-- SECRET SANTA CHAT:
+-- Strict anonymity: Only participants in the assignment can read/write, and wisher queries must strip giver_id via view/RPC.
+CREATE POLICY secret_chats_select_member ON public.secret_chats
+  FOR SELECT USING (
+    event_id = public.current_event_id()
+    AND EXISTS (
+      SELECT 1 FROM public.draw_assignments da
+      WHERE da.id = secret_chats.assignment_id
+        AND (da.giver_id = public.current_participant_id() OR da.recipient_id = public.current_participant_id())
+    )
+  );
+
+CREATE POLICY secret_chats_insert_member ON public.secret_chats
+  FOR INSERT WITH CHECK (
+    event_id = public.current_event_id()
+    AND (
+      (sender_role = 'santa' AND EXISTS (
+        SELECT 1 FROM public.draw_assignments da
+        WHERE da.id = secret_chats.assignment_id
+          AND da.giver_id = public.current_participant_id()
+      ))
+      OR
+      (sender_role = 'wisher' AND EXISTS (
+        SELECT 1 FROM public.draw_assignments da
+        WHERE da.id = secret_chats.assignment_id
+          AND da.recipient_id = public.current_participant_id()
+      ))
+    )
+  );
+
 -- STORAGE BUCKET (wishlist-images): Private bucket, max 2MB, JPEG/PNG/WebP
 -- Create bucket 'wishlist-images' (public = false) in Supabase Dashboard, then apply:
 -- Owner uploads to folder '<participant_id>/*'; assigned Secret Santa can create signed URLs for their recipient's folder.
+

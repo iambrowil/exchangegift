@@ -119,12 +119,23 @@ async function refreshOrganizer() {
   tbody.innerHTML = participants
     .map((p) => {
       const disableRemove = drawCompleted || p.role === 'organizer';
+      const codeVal = p.access_code || '—';
       return `
         <tr>
           <td>
             <div style="display:flex;align-items:center;gap:10px;">
               ${renderAvatarHtml(p.avatar)}
               <strong>${escapeHtml(p.display_name)}</strong>
+            </div>
+          </td>
+          <td>
+            <div class="code-cell">
+              <code class="code-token">${escapeHtml(codeVal)}</code>
+              ${
+                p.access_code
+                  ? `<button type="button" class="btn btn-outline btn-sm" data-copy-pass="${escapeAttr(p.id)}">Copy</button>`
+                  : ''
+              }
             </div>
           </td>
           <td>${p.role === 'organizer' ? 'Host + Wisher' : 'Wisher'}</td>
@@ -145,6 +156,26 @@ async function refreshOrganizer() {
       `;
     })
     .join('');
+
+  tbody.querySelectorAll('[data-copy-pass]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const person = participants.find((p) => p.id === btn.getAttribute('data-copy-pass'));
+      if (!person || !person.access_code) return;
+      const copyText = `Name: ${person.display_name} | Code: ${person.access_code}`;
+      try {
+        await navigator.clipboard.writeText(copyText);
+        soundFX.playTick();
+        btn.textContent = 'Copied!';
+        setTimeout(() => {
+          btn.textContent = 'Copy';
+        }, 1600);
+      } catch {
+        showSuccess(
+          `<span>Login pass for <strong>${escapeHtml(person.display_name)}</strong>: <strong class="tabular-nums">${escapeHtml(person.access_code)}</strong></span>`
+        );
+      }
+    });
+  });
 
   tbody.querySelectorAll('[data-edit-name]').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -187,6 +218,7 @@ async function refreshOrganizer() {
         showSuccess(
           `<span>New access code for <strong>${escapeHtml(res.displayName)}</strong>: <strong class="tabular-nums">${escapeHtml(res.generatedCode)}</strong> — Share this privately with them now.</span>`
         );
+        refreshOrganizer();
       } catch (err) {
         showError(err.message);
       }

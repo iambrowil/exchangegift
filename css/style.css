@@ -1205,3 +1205,168 @@ p {
 .footer-links a:hover {
   color: var(--gold);
 }
+
+/* ==========================================================================
+   Host Roster Access Code Display
+   ========================================================================== */
+.code-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.code-token {
+  display: inline-block;
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: var(--bg-surface-warm);
+  border: 1px solid var(--border-subtle);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  font-size: 0.9rem;
+  letter-spacing: 0.04em;
+  color: var(--text-dark);
+  white-space: nowrap;
+}
+
+/* ==========================================================================
+   Party Socials Feed & Anonymous Secret Santa Chat
+   ========================================================================== */
+.social-shell {
+  max-width: 820px;
+  margin-inline: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.social-composer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.social-post-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.social-post-author {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.social-post-body {
+  font-size: 1rem;
+  line-height: 1.6;
+  color: var(--text-dark);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.social-post-media {
+  margin-top: 14px;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface-warm);
+}
+
+.social-post-media img {
+  width: 100%;
+  max-height: 380px;
+  object-fit: cover;
+}
+
+.social-post-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.cheer-btn.is-cheered {
+  background: var(--red-soft);
+  border-color: var(--red);
+  color: var(--red-dark);
+}
+
+.chat-card-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.chat-messages {
+  min-height: 290px;
+  max-height: 430px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px;
+  background: var(--bg-cream);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+}
+
+.chat-bubble {
+  max-width: min(78%, 520px);
+  padding: 12px 15px;
+  border-radius: 16px;
+  background: var(--bg-surface);
+  color: var(--text-dark);
+  border: 1px solid var(--border-subtle);
+  align-self: flex-start;
+  box-shadow: 0 2px 6px rgba(16, 44, 59, 0.05);
+}
+
+.chat-bubble-mine {
+  align-self: flex-end;
+  background: var(--green);
+  color: #FFFFFF;
+  border-color: var(--green-dark);
+}
+
+.chat-bubble-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.76rem;
+  font-weight: 800;
+  opacity: 0.78;
+  margin-bottom: 4px;
+}
+
+.chat-bubble-text {
+  font-size: 0.96rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.chat-composer {
+  display: flex;
+  gap: 10px;
+  margin-top: 14px;
+  align-items: center;
+}
+
+.chat-composer .input {
+  flex: 1;
+}
+
