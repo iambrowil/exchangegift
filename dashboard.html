@@ -87,7 +87,7 @@
               <article class="action-tile">
                 <div>
                   <div class="meta-line">
-                    <span id="wheel-status-text">Assigned Wisher</span>
+                    <span id="match-status-text">Assigned Wisher</span>
                     <span class="meta-sep" aria-hidden="true">·</span>
                     <span>1-to-1 Match</span>
                   </div>
@@ -96,7 +96,7 @@
                     View the Wisher assigned to you once an organizer completes the official drawing.
                   </p>
                 </div>
-                <a href="draw.html" class="btn btn-primary" id="wheel-tile-btn">View My Match</a>
+                <a href="draw.html" class="btn btn-primary" id="match-tile-btn">View My Match</a>
               </article>
             </section>
 
@@ -258,13 +258,13 @@
         const drawHeading = document.getElementById('draw-status-heading');
         const drawCopy = document.getElementById('draw-status-copy');
         const drawActions = document.getElementById('draw-status-actions');
-        const wheelStatusText = document.getElementById('wheel-status-text');
+        const matchStatusText = document.getElementById('match-status-text');
 
         if (!hasDrawn || !recipient) {
           drawHeading.textContent = 'Waiting for the Organizer Draw';
           drawCopy.textContent =
             'Only party organizers can run the Secret Santa drawing. Add your favorite wishes before the deadline—your assigned Wisher will appear right here as soon as the draw runs!';
-          wheelStatusText.textContent = 'Waiting for Host';
+          matchStatusText.textContent = 'Waiting for Host';
           drawActions.innerHTML = `
             <a href="wishlist.html" class="btn btn-gold">Add Wishes Now</a>
             <a href="social.html" class="btn btn-ghost-dark">Visit Party Socials</a>
@@ -273,7 +273,7 @@
           drawHeading.textContent = `You Are Secret Santa for ${recipient.display_name}!`;
           drawCopy.textContent =
             'The organizers completed the 1-to-1 draw (no overlaps). Keep this match a secret until gift exchange day!';
-          wheelStatusText.textContent = 'Match Ready';
+          matchStatusText.textContent = 'Match Ready';
           drawActions.innerHTML = `
             <div style="display:flex;align-items:center;gap:12px;">
               ${renderAvatarHtml(recipient.avatar)}

@@ -27,7 +27,7 @@ document.getElementById('logout-btn')?.addEventListener('click', () => {
 });
 
 const statusTitle = document.getElementById('stage-status-title');
-const wheelHint = document.getElementById('wheel-hint');
+const matchHint = document.getElementById('match-hint');
 
 let stageData = null;
 
@@ -186,7 +186,7 @@ async function initMatchPage() {
 
   if (!drawActive || !assignedRecipient) {
     statusTitle.textContent = 'Waiting for Organizer Draw';
-    wheelHint.textContent =
+    matchHint.textContent =
       'Only party organizers can trigger the Secret Santa drawing. Once an organizer completes the draw, your assigned Wisher will appear here automatically.';
     document.getElementById('reveal-kicker').textContent = 'Pending Official Draw';
     document.getElementById('reveal-title').textContent = 'Your Match Will Appear Here Soon!';
@@ -201,7 +201,7 @@ async function initMatchPage() {
   }
 
   statusTitle.textContent = 'Draw Complete · 1-to-1 Match Ready';
-  wheelHint.textContent = `The organizers completed the official drawing! ${assignedRecipient.display_name} is assigned exclusively to you (one match per participant, zero overlaps).`;
+  matchHint.textContent = `The organizers completed the official drawing! ${assignedRecipient.display_name} is assigned exclusively to you (one match per participant, zero overlaps).`;
 
   showRevealCard(assignedRecipient, event.gift_budget);
 

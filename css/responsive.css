@@ -6,7 +6,7 @@
   .hero-grid,
   .workshop-split,
   .dashboard-grid,
-  .wheel-stage {
+  .match-stage {
     grid-template-columns: 1fr;
   }
 

@@ -646,9 +646,6 @@ class DemoAdapter {
     const me = await this.getCurrentParticipant();
     if (!me) throw new Error('Not signed in.');
     const db = await this.ensureReady();
-    const activeNames = db.participants
-      .filter((p) => p.is_active)
-      .map((p) => ({ id: p.id, display_name: p.display_name, avatar: p.avatar }));
 
     const drawActive = db.event.event_status === 'drawn' || db.event.event_status === 'locked';
     const myAssignment = drawActive
@@ -669,7 +666,6 @@ class DemoAdapter {
       me,
       event: db.event,
       drawActive,
-      wheelParticipants: activeNames,
       hasViewedBefore: me.has_viewed_assignment,
       assignedRecipient: recipient
         ? { id: recipient.id, display_name: recipient.display_name, avatar: recipient.avatar }

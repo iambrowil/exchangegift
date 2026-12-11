@@ -1012,68 +1012,13 @@ p {
 .priority-any { color: var(--text-muted); }
 
 /* ==========================================================================
-   Lucky Wheel Stage
+   Assigned Match Stage
    ========================================================================== */
-.wheel-stage {
+.match-stage {
   display: grid;
   grid-template-columns: 1.05fr 0.95fr;
   gap: 28px;
   align-items: center;
-}
-
-.wheel-panel {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 20px;
-  padding: 28px 20px;
-}
-
-.wheel-wrapper {
-  position: relative;
-  width: min(390px, 82vw);
-  aspect-ratio: 1 / 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.wheel-pointer {
-  position: absolute;
-  top: -14px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 5;
-  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.35));
-}
-
-.wheel-spinner {
-  width: 100%;
-  height: 100%;
-  border-radius: 50%;
-  border: 10px solid var(--gold);
-  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.35), inset 0 0 0 4px var(--bg-midnight);
-  will-change: transform;
-  overflow: hidden;
-  background: var(--bg-midnight);
-}
-
-.wheel-hub {
-  position: absolute;
-  width: 68px;
-  height: 68px;
-  border-radius: 50%;
-  background: var(--bg-cream);
-  border: 5px solid var(--red);
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-family: var(--font-display);
-  font-weight: 700;
-  color: var(--text-dark);
-  z-index: 4;
-  pointer-events: none;
 }
 
 #confetti-canvas {

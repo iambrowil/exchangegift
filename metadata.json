@@ -1,6 +1,6 @@
 {
   "name": "Ms. Jas and John's Christmas Party",
-  "description": "A mobile-first, toy-village inspired Christmas gift exchange game for Ms. Jas and John's Christmas Party with private wishlists, an animated lucky wheel, and organizer account creation.",
+  "description": "A mobile-first, toy-village inspired Christmas gift exchange game for Ms. Jas and John's Christmas Party with private wishlists, organizer-run Secret Santa matching, party socials, and anonymous chat.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }
