@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Admin Console — MAAM JASMINE AND GRADE 9 - JOHN YEAR END PARTY</title>
+    <meta name="description" content="System administrator login and oversight console for monitoring party activity and managing created accounts." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=JetBrains+Mono:wght@500;700&family=Nunito:wght@400;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="css/style.css" />
+    <link rel="stylesheet" href="css/responsive.css" />
+    <link rel="stylesheet" href="css/animations.css" />
+  </head>
+  <body class="theme-midnight">
+    <header class="site-header">
+      <div class="container site-header-inner">
+        <a href="index.html" class="brand-wordmark">MAAM JASMINE AND GRADE 9 - JOHN YEAR END PARTY</a>
+        <nav class="desktop-nav" aria-label="Admin navigation">
+          <a href="index.html" class="nav-link">Party Home</a>
+          <a href="login.html" class="nav-link">Sign In</a>
+          <a href="dashboard.html" class="nav-link">Dashboard</a>
+          <a href="organizer.html" class="nav-link">Host Console</a>
+        </nav>
+        <div style="display:flex;align-items:center;gap:10px;flex-shrink:0;">
+          <a href="index.html" class="header-cta" id="admin-exit-link" style="background:var(--green);box-shadow:0 3px 0 var(--green-dark);">Back Home</a>
+          <button type="button" class="header-cta" id="admin-lock-btn" style="display:none;">Lock Admin</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="app-page-shell">
+      <!-- VIEW 1: ADMIN PASSCODE GATE -->
+      <section id="admin-login-view" class="container" style="max-width:500px;padding-top:24px;">
+        <div class="card reveal-pop">
+          <div class="section-kicker">Administrator Access</div>
+          <h1 style="font-size:1.9rem;margin-bottom:8px;">Admin Log In</h1>
+          <p style="color:var(--text-muted);margin-bottom:20px;">
+            Enter your admin passcode to monitor party activity, view all created accounts, and remove accounts no longer needed.
+          </p>
+
+          <div id="admin-login-error" class="alert alert-error" role="alert" style="display:none;margin-bottom:16px;"></div>
+
+          <form id="admin-login-form" class="form-stack" novalidate>
+            <div class="form-field">
+              <label class="form-label" for="admin-passcode">Admin Passcode</label>
+              <div style="display:flex;gap:8px;">
+                <input
+                  class="input tabular-nums"
+                  id="admin-passcode"
+                  type="password"
+                  autocomplete="off"
+                  placeholder="Enter admin code"
+                  required
+                />
+                <button type="button" class="btn btn-outline btn-sm" id="toggle-admin-code-btn">Show</button>
+              </div>
+            </div>
+
+            <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-top:4px;">
+              <a href="index.html" class="btn btn-outline">Cancel</a>
+              <button type="submit" class="btn btn-primary btn-lg" id="admin-login-submit">Unlock Admin Console</button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- VIEW 2: AUTHENTICATED ADMIN OVERSIGHT CONSOLE -->
+      <section id="admin-console-view" class="container" style="display:none;">
+        <div class="page-intro">
+          <div>
+            <div class="meta-line" style="color:var(--gold);">
+              <span>System Admin Oversight</span>
+              <span class="meta-sep" aria-hidden="true">·</span>
+              <span id="admin-event-name">Loading event...</span>
+              <span class="meta-sep" aria-hidden="true">·</span>
+              <span id="admin-event-meta">Venue &amp; Date</span>
+            </div>
+            <h1>Party Activity &amp; Account Control</h1>
+          </div>
+
+          <div style="display:flex;flex-wrap:wrap;gap:10px;">
+            <button type="button" class="btn btn-ghost-dark btn-sm" id="admin-refresh-btn">Refresh</button>
+            <button type="button" class="btn btn-gold btn-sm" id="admin-reset-draw-btn">Reset Draw</button>
+            <button type="button" class="btn btn-primary btn-sm" id="admin-reset-party-btn">Reset All Data</button>
+          </div>
+        </div>
+
+        <div id="admin-feedback" class="alert alert-success" role="status" style="display:none;margin-bottom:20px;"></div>
+        <div id="admin-error" class="alert alert-error" role="alert" style="display:none;margin-bottom:20px;"></div>
+
+        <!-- 4-Column Oversight KPIs -->
+        <section class="admin-kpi-grid" aria-label="Party oversight metrics">
+          <div class="card kpi-card">
+            <div class="snapshot-label">Created Accounts</div>
+            <div class="kpi-num" id="admin-kpi-accounts">0</div>
+            <div class="meta-line" style="font-size:0.8rem;margin-top:6px;" id="admin-kpi-roles">0 hosts · 0 wishers</div>
+          </div>
+          <div class="card kpi-card">
+            <div class="snapshot-label">Draw &amp; Matches</div>
+            <div class="kpi-num" id="admin-kpi-draw" style="font-size:1.45rem;">Open</div>
+            <div class="meta-line" style="font-size:0.8rem;margin-top:6px;" id="admin-kpi-viewed">0/0 viewed</div>
+          </div>
+          <div class="card kpi-card">
+            <div class="snapshot-label">Wishlists</div>
+            <div class="kpi-num" id="admin-kpi-wishes">0</div>
+            <div class="meta-line" style="font-size:0.8rem;margin-top:6px;" id="admin-kpi-wl-ready">0/0 ready</div>
+          </div>
+          <div class="card kpi-card">
+            <div class="snapshot-label">Socials &amp; Chats</div>
+            <div class="kpi-num" id="admin-kpi-activity">0</div>
+            <div class="meta-line" style="font-size:0.8rem;margin-top:6px;" id="admin-kpi-activity-sub">0 posts · 0 chats</div>
+          </div>
+        </section>
+
+        <!-- Oversight View Tabs -->
+        <div style="margin-bottom:20px;">
+          <div class="segmented-bar" role="tablist" aria-label="Admin oversight sections">
+            <button type="button" class="segmented-btn is-active" data-admin-tab="accounts" role="tab" aria-selected="true">Accounts</button>
+            <button type="button" class="segmented-btn" data-admin-tab="matches" role="tab" aria-selected="false">Matches &amp; Chats</button>
+            <button type="button" class="segmented-btn" data-admin-tab="wishlists" role="tab" aria-selected="false">Wishlists &amp; Updates</button>
+            <button type="button" class="segmented-btn" data-admin-tab="socials" role="tab" aria-selected="false">Social Wall</button>
+          </div>
+        </div>
+
+        <!-- PANEL 1: ACCOUNTS MANAGEMENT -->
+        <section id="admin-panel-accounts" class="card" aria-labelledby="admin-accounts-heading">
+          <div class="admin-toolbar">
+            <div>
+              <div class="section-kicker">Full Account Directory</div>
+              <h2 id="admin-accounts-heading">Created Accounts &amp; Cleanup</h2>
+            </div>
+
+            <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
+              <label class="sr-only" for="admin-account-search">Search accounts</label>
+              <input
+                class="input admin-search-input"
+                id="admin-account-search"
+                type="search"
+                placeholder="Search name or login code..."
+              />
+              <label class="sr-only" for="admin-role-filter">Filter by role</label>
+              <select class="select" id="admin-role-filter" style="width:165px;">
+                <option value="all">All Roles</option>
+                <option value="organizer">Organizers Only</option>
+                <option value="participant">Wishers Only</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Account</th>
+                  <th>Role</th>
+                  <th>Login Code</th>
+                  <th>Assigned To</th>
+                  <th>Activity</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="admin-accounts-tbody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- PANEL 2: MATCHES & SECRET CHATS -->
+        <section id="admin-panel-matches" style="display:none;" aria-labelledby="admin-matches-heading">
+          <div style="display:grid;gap:22px;">
+            <div class="card">
+              <div class="section-kicker">1-to-1 Pairing Audit</div>
+              <h2 id="admin-matches-heading" style="margin-bottom:14px;">Secret Santa Pairings</h2>
+              <div class="table-scroll">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Secret Santa (Giver)</th>
+                      <th>Assigned Wisher (Recipient)</th>
+                      <th>Viewed Match</th>
+                      <th>Prep Stage</th>
+                      <th>Secret Messages</th>
+                    </tr>
+                  </thead>
+                  <tbody id="admin-matches-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="section-kicker">Private Exchange Oversight</div>
+              <h2 style="margin-bottom:14px;">Secret Santa Chat Log</h2>
+              <div id="admin-chats-list"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- PANEL 3: WISHLISTS & ANNOUNCEMENTS -->
+        <section id="admin-panel-wishlists" style="display:none;" aria-labelledby="admin-wishlists-heading">
+          <div style="display:grid;gap:22px;">
+            <div class="card">
+              <div class="section-kicker">All Participant Wishes</div>
+              <h2 id="admin-wishlists-heading" style="margin-bottom:14px;">Wishlist Items Monitor</h2>
+              <div class="table-scroll">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Owner</th>
+                      <th>Gift Item</th>
+                      <th>Category</th>
+                      <th>Priority</th>
+                      <th>Notes</th>
+                      <th>Action</th>
+                    </tr>
+                  </thead>
+                  <tbody id="admin-wishlists-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="section-kicker">Host Broadcasts</div>
+              <h2 style="margin-bottom:14px;">Published Announcements</h2>
+              <div id="admin-announcements-list"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- PANEL 4: SOCIAL WALL -->
+        <section id="admin-panel-socials" class="card" style="display:none;" aria-labelledby="admin-socials-heading">
+          <div class="section-kicker">Community Feed Monitor</div>
+          <h2 id="admin-socials-heading" style="margin-bottom:14px;">Party Socials Posts</h2>
+          <div id="admin-socials-list"></div>
+        </section>
+      </section>
+    </main>
+
+    <!-- Admin Confirm / Inspection Modal -->
+    <div class="modal-backdrop" id="admin-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="admin-modal-title">
+      <div class="modal-dialog">
+        <div class="modal-header">
+          <h2 id="admin-modal-title">Confirm Action</h2>
+          <button type="button" class="btn btn-outline btn-sm" id="admin-modal-close">Close</button>
+        </div>
+        <div id="admin-modal-body"></div>
+      </div>
+    </div>
+
+    <script type="module" src="js/admin.js"></script>
+  </body>
+</html>

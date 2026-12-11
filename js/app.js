@@ -332,6 +332,53 @@ export function initSharedChrome(onDemoReset) {
       }
     });
   });
+
+  initSecretAdminBugTrigger();
+}
+
+function initSecretAdminBugTrigger() {
+  if (typeof document === 'undefined' || !document.body) return;
+  const path = window.location.pathname.toLowerCase();
+  if (path.endsWith('/admin.html') || path === 'admin.html' || path.endsWith('/admin')) return;
+  if (document.getElementById('secret-admin-bug-btn')) return;
+
+  const btn = document.createElement('button');
+  btn.id = 'secret-admin-bug-btn';
+  btn.type = 'button';
+  btn.className = 'bug-admin-trigger';
+  btn.setAttribute('aria-label', 'System check');
+  btn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M8 2l1.88 1.88"/><path d="M14.12 3.88L16 2"/>
+    <path d="M9 7.13v-1a3.003 3.003 0 1 1 6 0v1"/>
+    <path d="M12 20c-3.3 0-6-2.7-6-6v-3a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v3c0 3.3-2.7 6-6 6"/>
+    <path d="M12 20v-9"/><path d="M6.53 9C4.6 8.8 3 7.1 3 5"/>
+    <path d="M6 13H2"/><path d="M3 21c0-2.1 1.7-3.9 3.8-4"/>
+    <path d="M20.97 5c0 2.1-1.6 3.8-3.5 4"/><path d="M22 13h-4"/>
+    <path d="M17.2 17c2.1.1 3.8 1.9 3.8 4"/>
+  </svg>`;
+
+  let clickCount = 0;
+  let lastClickTime = 0;
+
+  btn.addEventListener('click', () => {
+    const now = Date.now();
+    if (now - lastClickTime > 2500) {
+      clickCount = 0;
+    }
+    clickCount += 1;
+    lastClickTime = now;
+
+    btn.classList.remove('is-tapped');
+    void btn.offsetWidth;
+    btn.classList.add('is-tapped');
+
+    if (clickCount >= 3) {
+      clickCount = 0;
+      window.location.href = 'admin.html';
+    }
+  });
+
+  document.body.appendChild(btn);
 }
 
 export function formatPriorityLabel(priority) {

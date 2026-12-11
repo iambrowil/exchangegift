@@ -36,6 +36,7 @@ export default defineConfig(() => {
           draw: path.resolve(__dirname, 'draw.html'),
           social: path.resolve(__dirname, 'social.html'),
           organizer: path.resolve(__dirname, 'organizer.html'),
+          admin: path.resolve(__dirname, 'admin.html'),
         },
       },
     },

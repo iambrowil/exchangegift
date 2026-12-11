@@ -36,6 +36,10 @@
     display: none;
   }
 
+  .brand-wordmark {
+    max-width: 64vw;
+  }
+
   .header-cta {
     min-height: 40px;
     padding: 6px 14px;
@@ -149,4 +153,14 @@
     flex-direction: column;
     align-items: stretch;
   }
+
+  .has-mobile-nav .bug-admin-trigger {
+    bottom: calc(var(--mobile-nav-height) + 10px);
+    right: 10px;
+  }
+
+  .admin-kpi-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
 }
+

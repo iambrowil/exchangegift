@@ -22,20 +22,98 @@ export function isSupabaseConfigured() {
 const STORAGE_DB_KEY = 'ssk_demo_db_v4';
 const SESSION_KEY = 'ssk_session_v1';
 const RATE_LIMIT_KEY = 'ssk_login_attempts_v1';
+const ADMIN_RATE_LIMIT_KEY = 'ssk_admin_attempts_v1';
+const ADMIN_PASSCODE_HASH = '3b45bb6a7094a766c09821d99bc1bdb7236caef3d30f9d22efe9f2c935e81632';
+
+function sha256PureJs(ascii) {
+  const rightRotate = (value, amount) => (value >>> amount) | (value << (32 - amount));
+  const mathPow = Math.pow;
+  const maxWord = mathPow(2, 32);
+  let result = '';
+  const words = [];
+  const asciiBitLength = ascii.length * 8;
+  const hash = [];
+  const k = [];
+  let primeCounter = 0;
+  const isComposite = {};
+  for (let candidate = 2; primeCounter < 64; candidate++) {
+    if (!isComposite[candidate]) {
+      for (let i = 0; i < 313; i += candidate) isComposite[i] = candidate;
+      hash[primeCounter] = (mathPow(candidate, 0.5) * maxWord) | 0;
+      k[primeCounter++] = (mathPow(candidate, 1 / 3) * maxWord) | 0;
+    }
+  }
+  ascii += '\x80';
+  while ((ascii.length % 64) - 56) ascii += '\x00';
+  for (let i = 0; i < ascii.length; i++) {
+    const j = ascii.charCodeAt(i);
+    words[i >> 2] |= j << (((3 - i) % 4) * 8);
+  }
+  words[words.length] = (asciiBitLength / maxWord) | 0;
+  words[words.length] = asciiBitLength;
+  for (let j = 0; j < words.length; ) {
+    const w = words.slice(j, (j += 16));
+    const oldHash = hash.slice(0);
+    for (let i = 0; i < 64; i++) {
+      const w15 = w[i - 15];
+      const w2 = w[i - 2];
+      const a = hash[0];
+      const e = hash[4];
+      const temp1 =
+        hash[7] +
+        (rightRotate(e, 6) ^ rightRotate(e, 11) ^ rightRotate(e, 25)) +
+        ((e & hash[5]) ^ (~e & hash[6])) +
+        k[i] +
+        (w[i] =
+          i < 16
+            ? w[i]
+            : (w[i - 16] +
+                (rightRotate(w15, 7) ^ rightRotate(w15, 18) ^ (w15 >>> 3)) +
+                w[i - 7] +
+                (rightRotate(w2, 17) ^ rightRotate(w2, 19) ^ (w2 >>> 10))) |
+              0);
+      const temp2 =
+        (rightRotate(a, 2) ^ rightRotate(a, 13) ^ rightRotate(a, 22)) +
+        ((a & hash[1]) ^ (a & hash[2]) ^ (hash[1] & hash[2]));
+      hash[7] = hash[6];
+      hash[6] = hash[5];
+      hash[5] = hash[4];
+      hash[4] = (hash[3] + temp1) | 0;
+      hash[3] = hash[2];
+      hash[2] = hash[1];
+      hash[1] = hash[0];
+      hash[0] = (temp1 + temp2) | 0;
+    }
+    for (let i = 0; i < 8; i++) hash[i] = (hash[i] + oldHash[i]) | 0;
+  }
+  for (let i = 0; i < 8; i++) {
+    for (let j = 3; j + 1; j--) {
+      const b = (hash[i] >> (j * 8)) & 255;
+      result += (b < 16 ? '0' : '') + b.toString(16);
+    }
+  }
+  return result;
+}
+
+async function sha256Utf8(text) {
+  const bytes = new TextEncoder().encode(text);
+  if (window.crypto?.subtle) {
+    const digest = await window.crypto.subtle.digest('SHA-256', bytes);
+    return Array.from(new Uint8Array(digest))
+      .map((b) => b.toString(16).padStart(2, '0'))
+      .join('');
+  }
+  let binary = '';
+  for (const b of bytes) binary += String.fromCharCode(b);
+  return sha256PureJs(binary);
+}
 
 /**
  * SHA-256 helper via Web Crypto API for Demo Mode access code hashing
  */
 export async function hashAccessCode(code) {
   const normalized = String(code || '').trim().toUpperCase();
-  if (window.crypto?.subtle) {
-    const encoded = new TextEncoder().encode(`ssk_salt_${normalized}`);
-    const digest = await window.crypto.subtle.digest('SHA-256', encoded);
-    return Array.from(new Uint8Array(digest))
-      .map((b) => b.toString(16).padStart(2, '0'))
-      .join('');
-  }
-  return `fallback_${normalized}`;
+  return sha256Utf8(`ssk_salt_${normalized}`);
 }
 
 /**
@@ -94,14 +172,14 @@ function createInitialSeedData() {
   const now = new Date().toISOString();
 
   // Demo codes for testing:
-  // Ms. Jas (Organizer + Wisher): JAS-2026
+  // Maam Jasmine (Organizer + Wisher): JAS-2026
   // John (Organizer + Wisher): JOHN-2026
   // Leo: SNOW-101, Maya: STAR-202, Noah: GIFT-303, Chloe: BELL-404
   return {
     mode: 'demo',
     event: {
       id: eventId,
-      name: "Ms. Jas and John's Christmas Party",
+      name: 'MAAM JASMINE AND GRADE 9 - JOHN YEAR END PARTY',
       description: 'Bring a wrapped mystery gift, wear your coziest holiday outfit, and get ready for games, food, and Secret Santa surprises!',
       event_date: '2026-12-20T16:00',
       venue: 'Quezon City Clubhouse',
@@ -116,7 +194,7 @@ function createInitialSeedData() {
       {
         id: 'p-jas',
         event_id: eventId,
-        display_name: 'Ms. Jas',
+        display_name: 'Maam Jasmine',
         role: 'organizer',
         avatar: 'elf',
         access_code_plain_demo: 'JAS-2026',
@@ -310,7 +388,7 @@ function createInitialSeedData() {
       {
         id: 'ann-1',
         event_id: eventId,
-        title: "Welcome to Ms. Jas and John's Christmas Party!",
+        title: 'Welcome to MAAM JASMINE AND GRADE 9 - JOHN YEAR END PARTY!',
         message: 'Please finish adding at least one gift idea to your wishlist before December 17 so your Secret Santa knows what makes you smile.',
         created_at: now
       },
@@ -363,6 +441,10 @@ class DemoAdapter {
       }
       if (!Array.isArray(db.secret_chats)) {
         db.secret_chats = [];
+        upgraded = true;
+      }
+      if (db.event && db.event.name === "Ms. Jas and John's Christmas Party") {
+        db.event.name = 'MAAM JASMINE AND GRADE 9 - JOHN YEAR END PARTY';
         upgraded = true;
       }
       if (upgraded) {
@@ -1256,6 +1338,262 @@ class DemoAdapter {
 
     this.writeDb(db);
     return this.getSecretChatThreads();
+  }
+
+  // ========================================================================
+  // System Admin Oversight & Account Management (In-Memory Token Auth)
+  // ========================================================================
+  getAdminRateLimitState() {
+    try {
+      const raw = localStorage.getItem(ADMIN_RATE_LIMIT_KEY);
+      if (!raw) return { count: 0, lockedUntil: 0 };
+      const parsed = JSON.parse(raw);
+      if (parsed.lockedUntil && Date.now() > parsed.lockedUntil) {
+        localStorage.removeItem(ADMIN_RATE_LIMIT_KEY);
+        return { count: 0, lockedUntil: 0 };
+      }
+      return parsed;
+    } catch {
+      return { count: 0, lockedUntil: 0 };
+    }
+  }
+
+  async verifyAdminPasscode(passcode) {
+    const rate = this.getAdminRateLimitState();
+    if (rate.lockedUntil && Date.now() < rate.lockedUntil) {
+      const secs = Math.ceil((rate.lockedUntil - Date.now()) / 1000);
+      throw new Error(`Too many failed admin attempts. Wait ${secs} seconds.`);
+    }
+
+    const normalized = String(passcode || '').trim().toUpperCase();
+    if (!normalized) {
+      throw new Error('Please enter the admin passcode.');
+    }
+
+    const candidateHash = await sha256Utf8(`ssk_admin_salt_v1:${normalized}`);
+    if (candidateHash !== ADMIN_PASSCODE_HASH) {
+      const nextCount = (rate.count || 0) + 1;
+      const lockedUntil = nextCount >= 5 ? Date.now() + 30_000 : 0;
+      localStorage.setItem(ADMIN_RATE_LIMIT_KEY, JSON.stringify({ count: nextCount, lockedUntil }));
+      if (lockedUntil) {
+        throw new Error('Too many incorrect tries. Admin login paused for 30 seconds.');
+      }
+      throw new Error('Invalid admin passcode.');
+    }
+
+    localStorage.removeItem(ADMIN_RATE_LIMIT_KEY);
+    const bytes = new Uint8Array(24);
+    window.crypto.getRandomValues(bytes);
+    const token = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+    this._adminToken = token;
+    return token;
+  }
+
+  logoutAdmin(token) {
+    if (!token || this._adminToken === token) {
+      this._adminToken = null;
+    }
+  }
+
+  requireAdmin(token) {
+    if (!token || !this._adminToken || token !== this._adminToken) {
+      throw new Error('Admin session expired. Please sign in again.');
+    }
+  }
+
+  async getAdminOverviewData(token) {
+    this.requireAdmin(token);
+    const db = await this.ensureReady();
+    const byId = new Map(db.participants.map((p) => [p.id, p]));
+
+    const accounts = db.participants.map((p) => {
+      const wishlistCount = db.wishlist_items.filter((w) => w.participant_id === p.id).length;
+      const postCount = db.social_posts.filter((post) => post.author_id === p.id).length;
+      const outMatch = db.draw_assignments.find((a) => a.giver_id === p.id);
+      const inMatch = db.draw_assignments.find((a) => a.recipient_id === p.id);
+      const assignedRecipient = outMatch ? byId.get(outMatch.recipient_id) : null;
+      const assignedSanta = inMatch ? byId.get(inMatch.giver_id) : null;
+
+      return {
+        id: p.id,
+        display_name: p.display_name,
+        role: p.role,
+        avatar: p.avatar,
+        access_code: p.access_code_plain_demo || '—',
+        is_active: p.is_active,
+        has_completed_wishlist: p.has_completed_wishlist,
+        has_viewed_assignment: p.has_viewed_assignment,
+        prep_stage: p.prep_stage || 'not_started',
+        wishlist_count: wishlistCount,
+        post_count: postCount,
+        assigned_to_name: assignedRecipient ? assignedRecipient.display_name : null,
+        secret_santa_name: assignedSanta ? assignedSanta.display_name : null,
+        created_at: p.created_at
+      };
+    });
+
+    const wishlistItems = db.wishlist_items.map((w) => {
+      const owner = byId.get(w.participant_id);
+      return {
+        ...w,
+        owner_name: owner ? owner.display_name : 'Deleted Account',
+        owner_avatar: owner ? owner.avatar : 'elf'
+      };
+    });
+
+    const drawAssignments = db.draw_assignments.map((a) => {
+      const giver = byId.get(a.giver_id);
+      const recipient = byId.get(a.recipient_id);
+      const chatCount = db.secret_chats.filter(
+        (c) => c.giver_id === a.giver_id && c.recipient_id === a.recipient_id
+      ).length;
+      return {
+        id: a.id,
+        giver_id: a.giver_id,
+        giver_name: giver ? giver.display_name : 'Unknown',
+        giver_avatar: giver ? giver.avatar : 'elf',
+        giver_viewed: Boolean(giver?.has_viewed_assignment),
+        giver_prep: giver?.prep_stage || 'not_started',
+        recipient_id: a.recipient_id,
+        recipient_name: recipient ? recipient.display_name : 'Unknown',
+        recipient_avatar: recipient ? recipient.avatar : 'elf',
+        chat_count: chatCount,
+        created_at: a.created_at
+      };
+    });
+
+    const socialPosts = [...db.social_posts]
+      .sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
+      .map((post) => {
+        const author = byId.get(post.author_id);
+        return {
+          ...post,
+          author_name: author ? author.display_name : 'Deleted Account',
+          author_avatar: author ? author.avatar : 'elf',
+          author_role: author ? author.role : 'participant',
+          cheer_count: Array.isArray(post.cheers) ? post.cheers.length : 0
+        };
+      });
+
+    const secretChats = [...db.secret_chats]
+      .sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
+      .map((c) => {
+        const giver = byId.get(c.giver_id);
+        const recipient = byId.get(c.recipient_id);
+        return {
+          id: c.id,
+          giver_name: giver ? giver.display_name : 'Unknown',
+          recipient_name: recipient ? recipient.display_name : 'Unknown',
+          sender_role: c.sender_role,
+          message: c.message,
+          created_at: c.created_at
+        };
+      });
+
+    return {
+      event: db.event,
+      accounts,
+      wishlistItems,
+      drawAssignments,
+      announcements: [...db.announcements].sort(
+        (a, b) => new Date(b.created_at) - new Date(a.created_at)
+      ),
+      socialPosts,
+      secretChats
+    };
+  }
+
+  async adminDeleteAccount(token, participantId) {
+    this.requireAdmin(token);
+    const db = await this.ensureReady();
+    const target = db.participants.find((p) => p.id === participantId);
+    if (!target) throw new Error('Account not found.');
+
+    const hadDrawReference = db.draw_assignments.some(
+      (a) => a.giver_id === participantId || a.recipient_id === participantId
+    );
+
+    db.participants = db.participants.filter((p) => p.id !== participantId);
+    db.wishlist_items = db.wishlist_items.filter((w) => w.participant_id !== participantId);
+    db.social_posts = db.social_posts
+      .filter((post) => post.author_id !== participantId)
+      .map((post) => ({
+        ...post,
+        cheers: Array.isArray(post.cheers) ? post.cheers.filter((id) => id !== participantId) : []
+      }));
+    db.secret_chats = db.secret_chats.filter(
+      (c) => c.giver_id !== participantId && c.recipient_id !== participantId
+    );
+
+    if (hadDrawReference) {
+      db.draw_assignments = [];
+      db.secret_chats = [];
+      db.event.event_status = 'open';
+      for (const p of db.participants) {
+        p.has_viewed_assignment = false;
+      }
+    }
+
+    if (db.event.organizer_id === participantId) {
+      const nextOrg = db.participants.find((p) => p.role === 'organizer') || db.participants[0];
+      db.event.organizer_id = nextOrg ? nextOrg.id : '';
+    }
+
+    const activeSession = this.getSession();
+    if (activeSession && activeSession.participantId === participantId) {
+      this.logout();
+    }
+
+    this.writeDb(db);
+    return {
+      deletedName: target.display_name,
+      deletedRole: target.role,
+      drawReset: hadDrawReference
+    };
+  }
+
+  async adminDeleteWishlistItem(token, itemId) {
+    this.requireAdmin(token);
+    const db = await this.ensureReady();
+    const target = db.wishlist_items.find((w) => w.id === itemId);
+    if (!target) throw new Error('Wishlist item not found.');
+    db.wishlist_items = db.wishlist_items.filter((w) => w.id !== itemId);
+    const owner = db.participants.find((p) => p.id === target.participant_id);
+    if (owner) {
+      owner.has_completed_wishlist = db.wishlist_items.some((w) => w.participant_id === owner.id);
+    }
+    this.writeDb(db);
+  }
+
+  async adminDeleteSocialPost(token, postId) {
+    this.requireAdmin(token);
+    const db = await this.ensureReady();
+    db.social_posts = db.social_posts.filter((p) => p.id !== postId);
+    this.writeDb(db);
+  }
+
+  async adminDeleteAnnouncement(token, annId) {
+    this.requireAdmin(token);
+    const db = await this.ensureReady();
+    db.announcements = db.announcements.filter((a) => a.id !== annId);
+    this.writeDb(db);
+  }
+
+  async adminResetDraw(token) {
+    this.requireAdmin(token);
+    const db = await this.ensureReady();
+    db.draw_assignments = [];
+    db.secret_chats = [];
+    db.event.event_status = 'open';
+    for (const p of db.participants) {
+      p.has_viewed_assignment = false;
+    }
+    this.writeDb(db);
+  }
+
+  async adminResetEntireParty(token) {
+    this.requireAdmin(token);
+    await this.resetDemo();
   }
 }
 
