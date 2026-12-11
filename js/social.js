@@ -364,4 +364,10 @@ async function initSocialPage() {
   }
 }
 
+window.addEventListener('storage', (e) => {
+  if (e.key === 'ssk_demo_db_v4' || e.key === 'ssk_session_v1') {
+    initSocialPage();
+  }
+});
+
 initSocialPage();

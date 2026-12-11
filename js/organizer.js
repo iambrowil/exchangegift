@@ -85,6 +85,7 @@ async function refreshOrganizer() {
 
   // Draw controls state
   const startDrawBtn = document.getElementById('start-draw-btn');
+  const resetDrawBtn = document.getElementById('reset-draw-btn');
   const lockEventBtn = document.getElementById('lock-event-btn');
   const drawSummary = document.getElementById('draw-mgmt-summary');
 
@@ -94,15 +95,26 @@ async function refreshOrganizer() {
     clearBtn.disabled = drawCompleted || !hasWishers;
   }
 
+  const addSubmitBtn = document.querySelector('#add-participant-form button[type="submit"]');
+  if (addSubmitBtn) {
+    addSubmitBtn.disabled = event.event_status !== 'open';
+  }
+
   if (drawCompleted) {
     startDrawBtn.disabled = true;
     startDrawBtn.textContent = 'Drawing Completed';
+    if (resetDrawBtn) {
+      resetDrawBtn.style.display = event.event_status === 'locked' ? 'none' : 'inline-flex';
+    }
     lockEventBtn.disabled = event.event_status === 'locked';
     lockEventBtn.textContent = event.event_status === 'locked' ? 'Event Locked' : 'Lock Event';
     drawSummary.textContent = `All ${activeList.length} participants have 1 unique Secret Santa assignment with zero overlaps. ${viewedCount} of ${activeList.length} have viewed their match.`;
   } else {
     startDrawBtn.disabled = activeList.length < 2;
     startDrawBtn.textContent = 'Start Official Drawing';
+    if (resetDrawBtn) {
+      resetDrawBtn.style.display = 'none';
+    }
     lockEventBtn.disabled = true;
     if (activeList.length < 2) {
       drawSummary.textContent = 'Add at least 2 active participants before starting the official drawing.';
@@ -359,6 +371,32 @@ document.getElementById('start-draw-btn')?.addEventListener('click', () => {
       closeModal();
       soundFX.playFanfare();
       showSuccess(`Official drawing complete! ${res.assignedCount} unique 1-to-1 Secret Santa matches are now live on every participant's account.`);
+      refreshOrganizer();
+    } catch (err) {
+      closeModal();
+      showError(err.message);
+    }
+  });
+});
+
+document.getElementById('reset-draw-btn')?.addEventListener('click', () => {
+  modalTitle.textContent = 'Reset Official Drawing?';
+  modalBody.innerHTML = `
+    <p style="color:var(--text-muted);margin-bottom:18px;">
+      This clears the current assignments so you can add or remove Wishers and run a fresh 1-to-1 draw. (Secret Santa chat messages from the previous draw will also clear.)
+    </p>
+    <div style="display:flex;justify-content:flex-end;gap:10px;">
+      <button type="button" class="btn btn-outline" id="cancel-reset-draw-modal">Cancel</button>
+      <button type="button" class="btn btn-primary" id="confirm-reset-draw-modal">Yes, Reset Draw</button>
+    </div>
+  `;
+  modalBackdrop.classList.add('is-open');
+  document.getElementById('cancel-reset-draw-modal')?.addEventListener('click', closeModal);
+  document.getElementById('confirm-reset-draw-modal')?.addEventListener('click', async () => {
+    try {
+      await db.resetOfficialDrawing();
+      closeModal();
+      showSuccess('Draw reset! You can now update the roster and start a fresh official drawing.');
       refreshOrganizer();
     } catch (err) {
       closeModal();

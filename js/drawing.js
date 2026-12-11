@@ -168,6 +168,9 @@ function showRevealCard(recipient, budget) {
 }
 
 async function initMatchPage() {
+  const errBox = document.getElementById('draw-error');
+  if (errBox) errBox.style.display = 'none';
+
   try {
     stageData = await db.getDrawingStageData();
   } catch {
@@ -175,41 +178,81 @@ async function initMatchPage() {
     return;
   }
 
-  const { me, event, drawActive, hasViewedBefore, assignedRecipient } = stageData;
+  try {
+    const { me, event, drawActive, hasViewedBefore, assignedRecipient } = stageData;
 
-  document.getElementById('draw-event-name').textContent = event.name;
-  document.getElementById('draw-wisher-name').textContent = me.display_name;
-  if (me.role === 'organizer') {
-    document.getElementById('desktop-org-link').style.display = 'inline-block';
-    document.getElementById('mobile-org-tab').style.display = 'flex';
-  }
-
-  if (!drawActive || !assignedRecipient) {
-    statusTitle.textContent = 'Waiting for Organizer Draw';
-    matchHint.textContent =
-      'Only party organizers can trigger the Secret Santa drawing. Once an organizer completes the draw, your assigned Wisher will appear here automatically.';
-    document.getElementById('reveal-kicker').textContent = 'Pending Official Draw';
-    document.getElementById('reveal-title').textContent = 'Your Match Will Appear Here Soon!';
-    document.getElementById('reveal-subtitle').textContent =
-      'While waiting for the organizers to run the draw, make sure your wishlist has your favorite gift ideas.';
-    const waitActions = document.getElementById('waiting-actions');
-    waitActions.style.display = 'flex';
+    document.getElementById('draw-event-name').textContent = event.name;
+    document.getElementById('draw-wisher-name').textContent = me.display_name;
     if (me.role === 'organizer') {
-      document.getElementById('waiting-host-btn').style.display = 'inline-flex';
+      document.getElementById('desktop-org-link').style.display = 'inline-block';
+      document.getElementById('mobile-org-tab').style.display = 'flex';
     }
-    return;
-  }
 
-  statusTitle.textContent = 'Draw Complete · 1-to-1 Match Ready';
-  matchHint.textContent = `The organizers completed the official drawing! ${assignedRecipient.display_name} is assigned exclusively to you (one match per participant, zero overlaps).`;
+    const box = document.getElementById('reveal-person-box');
+    const wlSection = document.getElementById('recipient-wishlist');
+    const waitActions = document.getElementById('waiting-actions');
 
-  showRevealCard(assignedRecipient, event.gift_budget);
+    if (!drawActive) {
+      if (box) box.style.display = 'none';
+      if (wlSection) wlSection.style.display = 'none';
+      statusTitle.textContent = 'Waiting for Organizer Draw';
+      matchHint.textContent =
+        'Only party organizers can trigger the Secret Santa drawing. Once an organizer completes the draw, your assigned Wisher will appear here automatically.';
+      document.getElementById('reveal-kicker').textContent = 'Pending Official Draw';
+      document.getElementById('reveal-title').textContent = 'Waiting for Official Organizer Draw';
+      document.getElementById('reveal-subtitle').textContent =
+        'Only party organizers can run the official Secret Santa draw. Your assigned Wisher will appear right here as soon as they start it!';
+      if (waitActions) waitActions.style.display = 'flex';
+      if (me.role === 'organizer') {
+        document.getElementById('waiting-host-btn').style.display = 'inline-flex';
+      }
+      return;
+    }
 
-  if (!hasViewedBefore) {
-    await db.markAssignmentViewed();
-    soundFX.playFanfare();
-    launchConfetti();
+    if (!assignedRecipient) {
+      if (box) box.style.display = 'none';
+      if (wlSection) wlSection.style.display = 'none';
+      statusTitle.textContent = 'Assignment Not Found';
+      matchHint.textContent =
+        'The draw was completed before your account was added. Ask a party organizer to reset and re-run the draw in the Host Console.';
+      document.getElementById('reveal-kicker').textContent = 'Action Needed by Host';
+      document.getElementById('reveal-title').textContent = 'No Partner Assigned Yet';
+      document.getElementById('reveal-subtitle').textContent =
+        'You were added after the draw ran. Ask an organizer to reset and re-run the official draw so everyone gets a partner.';
+      if (waitActions) waitActions.style.display = 'flex';
+      if (me.role === 'organizer') {
+        document.getElementById('waiting-host-btn').style.display = 'inline-flex';
+      }
+      return;
+    }
+
+    if (waitActions) waitActions.style.display = 'none';
+    statusTitle.textContent = 'Draw Complete · 1-to-1 Match Ready';
+    matchHint.textContent = `The organizers completed the official drawing! ${assignedRecipient.display_name} is assigned exclusively to you (one match per participant, zero overlaps).`;
+
+    showRevealCard(assignedRecipient, event.gift_budget);
+
+    if (window.location.hash === '#recipient-wishlist') {
+      wlSection?.scrollIntoView({ behavior: 'smooth' });
+    }
+
+    if (!hasViewedBefore) {
+      await db.markAssignmentViewed();
+      soundFX.playFanfare();
+      launchConfetti();
+    }
+  } catch (err) {
+    if (errBox) {
+      errBox.textContent = err?.message || 'Could not display your Secret Santa match.';
+      errBox.style.display = 'flex';
+    }
   }
 }
+
+window.addEventListener('storage', (e) => {
+  if (e.key === 'ssk_demo_db_v4' || e.key === 'ssk_session_v1') {
+    initMatchPage();
+  }
+});
 
 initMatchPage();

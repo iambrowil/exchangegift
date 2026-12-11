@@ -4,6 +4,7 @@ import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
   return {
+    base: './',
     plugins: [
       // Copy static plain-HTML folders (assets, supabase) into dist/ for production builds
       // while keeping dev mode serving root HTML/CSS/JS files directly without bundling lock-in.

@@ -51,6 +51,8 @@
           <button type="button" class="btn btn-ghost-dark btn-sm" data-sound-toggle aria-pressed="false">Sound On</button>
         </div>
 
+        <div id="draw-error" class="alert alert-error" role="alert" style="display:none;margin-bottom:18px;"></div>
+
         <section class="match-stage" aria-label="Assigned Secret Santa match">
           <!-- Festive Status Card -->
           <div class="card-dark" style="display:flex;flex-direction:column;gap:18px;">
@@ -71,9 +73,9 @@
           <!-- Reveal Card -->
           <div class="card" id="reveal-card">
             <div class="section-kicker" id="reveal-kicker">Your Secret Santa Mission</div>
-            <h2 id="reveal-title">Waiting for Official Organizer Draw</h2>
+            <h2 id="reveal-title">Loading Your Assigned Wisher...</h2>
             <p id="reveal-subtitle" style="color:var(--text-muted);margin-top:8px;">
-              Only party organizers can run the official Secret Santa draw. Your assigned Wisher will appear right here as soon as they start it!
+              Checking the official organizer drawing and loading your private match details.
             </p>
 
             <div id="reveal-person-box" style="display:none;margin-top:20px;padding:18px;border-radius:18px;background:var(--bg-surface-warm);border:1px solid var(--border-subtle);">

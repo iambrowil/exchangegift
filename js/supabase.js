@@ -848,6 +848,9 @@ class DemoAdapter {
     if (db.event.event_status === 'locked') {
       throw new Error('Event is locked after drawing.');
     }
+    if (db.event.event_status !== 'open') {
+      throw new Error('Official drawing is already done. Reset the draw before adding more participants.');
+    }
 
     const safeRole = role === 'organizer' ? 'organizer' : 'participant';
     const names = String(rawNames || '')
@@ -987,6 +990,22 @@ class DemoAdapter {
     db.event.event_status = 'drawn';
     this.writeDb(db);
     return { assignedCount: pairs.length };
+  }
+
+  async resetOfficialDrawing() {
+    await this.requireOrganizer();
+    const db = await this.ensureReady();
+    if (db.event.event_status === 'locked') {
+      throw new Error('Event is already locked and the drawing cannot be reset.');
+    }
+    db.draw_assignments = [];
+    db.secret_chats = [];
+    db.event.event_status = 'open';
+    for (const p of db.participants) {
+      p.has_viewed_assignment = false;
+    }
+    this.writeDb(db);
+    return db.event;
   }
 
   async lockEvent() {
