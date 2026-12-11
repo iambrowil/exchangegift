@@ -25,18 +25,6 @@
     <link rel="stylesheet" href="css/animations.css" />
   </head>
   <body class="has-mobile-nav">
-    <div class="demo-banner" id="demo-banner">
-      <div class="container demo-banner-inner">
-        <span>
-          <strong>Demo Mode:</strong> Running with local sample party data. Connect Supabase later for live multi-device play.
-        </span>
-        <div style="display:flex;gap:8px;align-items:center;">
-          <button type="button" class="demo-reset-btn" data-sound-toggle aria-pressed="false">Sound On</button>
-          <button type="button" class="demo-reset-btn" data-demo-reset>Reset Demo</button>
-        </div>
-      </div>
-    </div>
-
     <header class="site-header">
       <div class="container site-header-inner">
         <a href="index.html" class="brand-wordmark">Ms. Jas and John's Christmas Party</a>
@@ -222,12 +210,12 @@
     <footer class="site-footer">
       <div class="container footer-inner">
         <span>Ms. Jas and John's Christmas Party · Holiday Gift Exchange</span>
-        <div class="footer-links">
-          <a href="login.html">Participant Login</a>
-          <a href="dashboard.html">Wisher Dashboard</a>
-          <a href="wishlist.html">My Wishlist</a>
+        <div class="footer-links" style="align-items:center;">
+          <a href="login.html">Sign In</a>
+          <a href="login.html?tab=organizer">Organizer Setup</a>
+          <a href="dashboard.html">Dashboard</a>
           <a href="draw.html">Lucky Wheel</a>
-          <a href="organizer.html">Host Console</a>
+          <button type="button" class="demo-reset-btn" data-sound-toggle aria-pressed="false">Sound On</button>
         </div>
       </div>
     </footer>

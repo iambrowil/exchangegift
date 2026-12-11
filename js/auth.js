@@ -1,8 +1,8 @@
 /**
  * Secret Santa Kids — Login & Organizer Account Creation Controller
  */
-import { db, generateSafeAccessCode, isSupabaseConfigured } from './supabase.js';
-import { escapeHtml, escapeAttr, initSharedChrome, initSnowfall, soundFX, renderAvatarHtml } from './app.js';
+import { db, generateSafeAccessCode } from './supabase.js';
+import { escapeHtml, initSharedChrome, initSnowfall, soundFX } from './app.js';
 
 initSnowfall('snow-layer', 18);
 initSharedChrome(async () => {
@@ -88,51 +88,6 @@ async function initLoginPage() {
     document.getElementById('switch-account-btn')?.addEventListener('click', () => {
       db.logout();
       signedInBox.style.display = 'none';
-    });
-  }
-
-  // Render Demo Mode quick-fill roster only when Supabase is not configured
-  const demoBox = document.getElementById('demo-roster-box');
-  const demoList = document.getElementById('demo-roster-list');
-  if (isSupabaseConfigured()) {
-    if (demoBox) demoBox.style.display = 'none';
-  } else if (demoList) {
-    const roster = await db.getDemoLoginRoster();
-    demoList.innerHTML = roster
-      .map(
-        (person) => `
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border:1px solid var(--border-subtle);border-radius:12px;">
-        <div style="display:flex;align-items:center;gap:10px;">
-          ${renderAvatarHtml(person.avatar)}
-          <div>
-            <div style="font-weight:800;">${escapeHtml(person.display_name)}</div>
-            <div class="meta-line" style="font-size:0.78rem;">
-              <span>${person.role === 'organizer' ? 'Organizer + Wisher' : 'Wisher'}</span>
-              <span class="meta-sep">·</span>
-              <span class="tabular-nums">${escapeHtml(person.demo_code)}</span>
-            </div>
-          </div>
-        </div>
-        <button
-          type="button"
-          class="btn btn-outline btn-sm"
-          data-fill-name="${escapeAttr(person.display_name)}"
-          data-fill-code="${escapeAttr(person.demo_code)}"
-        >
-          Fill
-        </button>
-      </div>
-    `
-      )
-      .join('');
-
-    demoList.querySelectorAll('[data-fill-name]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        nameInput.value = btn.getAttribute('data-fill-name') || '';
-        codeInput.value = btn.getAttribute('data-fill-code') || '';
-        clearError();
-        soundFX.playChime();
-      });
     });
   }
 }
