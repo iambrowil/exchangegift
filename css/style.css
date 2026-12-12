@@ -1361,42 +1361,43 @@ p {
   opacity: 0.7;
 }
 
-/* Secret Star Trigger on Admin Console (same corner position as bug trigger) */
+/* Secret Star Trigger on Admin Console (blends with small bottom twinkling stars) */
 .star-secret-trigger {
   position: fixed;
-  right: 12px;
+  right: 14px;
   bottom: 12px;
   z-index: 48;
-  width: 34px;
-  height: 34px;
+  width: 24px;
+  height: 24px;
   padding: 0;
   border-radius: 50%;
   border: none;
   background: transparent;
-  color: rgba(255, 232, 163, 0.52);
-  display: inline-flex;
+  color: rgba(255, 232, 163, 0.75);
+  display: none;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  opacity: 0.52;
-  transition: opacity 150ms ease, transform 150ms ease, color 150ms ease;
+  animation: starTwinkle 3.1s ease-in-out infinite alternate;
+  transition: transform 150ms ease, color 150ms ease, opacity 150ms ease;
 }
 
 .star-secret-trigger svg {
-  width: 17px;
-  height: 17px;
+  width: 9px;
+  height: 9px;
   pointer-events: none;
 }
 
 .star-secret-trigger:hover,
 .star-secret-trigger:focus-visible {
-  opacity: 0.95;
+  opacity: 1;
   color: var(--gold);
+  transform: scale(1.2);
 }
 
 .star-secret-trigger.is-tapped {
   transform: scale(0.82) rotate(18deg);
-  opacity: 0.9;
+  opacity: 0.95;
 }
 
 /* ==========================================================================

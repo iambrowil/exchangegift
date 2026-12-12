@@ -31,8 +31,8 @@
 
         <nav class="desktop-nav" aria-label="Main navigation">
           <a href="#how-it-works" class="nav-link">How It Works</a>
-          <a href="#gift-rules" class="nav-link">Gift Rules</a>
-          <a href="#safety" class="nav-link">Safety</a>
+          <a href="wishlist.html" class="nav-link">Wishlist</a>
+          <a href="draw.html" class="nav-link">My Match</a>
           <a href="dashboard.html" class="nav-link" id="nav-dashboard-link">Dashboard</a>
         </nav>
 
@@ -122,66 +122,6 @@
         </div>
       </section>
 
-      <section class="section" id="gift-rules" style="padding-top:12px;">
-        <div class="container">
-          <div class="workshop-split">
-            <div class="workshop-media">
-              <img
-                src="assets/images/santa-workshop-gifts.jpg"
-                alt="Warm toy workshop filled with colorful wrapped Christmas presents and glowing lights"
-                referrerpolicy="no-referrer"
-                loading="lazy"
-              />
-            </div>
-
-            <div class="card" id="safety">
-              <div class="section-kicker">Party Guidelines &amp; Kid Safety</div>
-              <h2>Fair, Private &amp; Built for Kids</h2>
-              <p class="section-lead" style="margin-top:8px;">
-                Every rule is designed so kids have fun safely while keeping the Secret Santa mystery intact.
-              </p>
-
-              <ul class="rules-list">
-                <li>
-                  <span class="rule-check" aria-hidden="true">1</span>
-                  <div>
-                    <strong>Zero Personal Info Collected</strong>
-                    <p style="color:var(--text-muted);font-size:0.94rem;">
-                      No home addresses, phone numbers, birthdates, or child emails—just a first name or nickname and a
-                      host-issued code.
-                    </p>
-                  </div>
-                </li>
-                <li>
-                  <span class="rule-check" aria-hidden="true">2</span>
-                  <div>
-                    <strong>Fair 1-to-1 Secret Santa Matching</strong>
-                    <p style="color:var(--text-muted);font-size:0.94rem;">
-                      Everyone gives one gift and receives one gift. Nobody can ever draw themselves, and not even the
-                      host sees everyone's match.
-                    </p>
-                  </div>
-                </li>
-                <li>
-                  <span class="rule-check" aria-hidden="true">3</span>
-                  <div>
-                    <strong>Stick to the Gift Budget</strong>
-                    <p style="color:var(--text-muted);font-size:0.94rem;">
-                      Keep gifts within <span id="rules-budget">₱500 max</span>, wrap them neatly, and attach a tag with
-                      your friend's name—not yours!
-                    </p>
-                  </div>
-                </li>
-              </ul>
-
-              <div style="margin-top:22px;display:flex;flex-wrap:wrap;gap:12px;">
-                <a href="login.html" class="btn btn-green">Open My Wisher Pass</a>
-                <a href="draw.html" class="btn btn-outline">View My Match</a>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
     </main>
 
     <footer class="site-footer">
@@ -206,9 +146,9 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v4l3 2"/></svg>
         <span>Steps</span>
       </a>
-      <a href="#gift-rules" class="mobile-tab">
+      <a href="draw.html" class="mobile-tab">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="8" width="18" height="13" rx="2"/><path d="M12 8v13M3 12h18"/></svg>
-        <span>Rules</span>
+        <span>Match</span>
       </a>
       <a href="login.html" class="mobile-tab">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
@@ -218,7 +158,7 @@
 
     <script type="module">
       import { db } from './js/supabase.js';
-      import { applySiteBranding, initSnowfall, initSharedChrome, formatPesoBudget } from './js/app.js';
+      import { applySiteBranding, initSnowfall, initSharedChrome } from './js/app.js';
 
       initSnowfall('snow-layer', 24);
       initSharedChrome(async () => {
@@ -251,9 +191,6 @@
             heroImg.alt = siteConfig.hero_image_alt;
           }
         }
-
-        const budgetText = formatPesoBudget(event.gift_budget);
-        document.getElementById('rules-budget').textContent = budgetText;
 
         if (session) {
           const cta = document.getElementById('header-cta-btn');

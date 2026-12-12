@@ -17,7 +17,7 @@ import {
   validateImageFile
 } from './app.js';
 
-initStarfield('admin-star-layer', 44);
+initStarfield('admin-star-layer', 115);
 
 let adminToken = null;
 let cachedOverview = null;
@@ -124,6 +124,9 @@ function renderActiveView() {
   alertsWrap.style.display = authenticated ? 'block' : 'none';
   exitLink.style.display = authenticated ? 'none' : 'inline-flex';
   lockBtn.style.display = authenticated ? 'inline-flex' : 'none';
+  if (secretStarBtn) {
+    secretStarBtn.style.display = authenticated ? 'inline-flex' : 'none';
+  }
 
   if (!authenticated) {
     consoleView.style.display = 'none';
@@ -173,6 +176,7 @@ let starClickCount = 0;
 let lastStarClickAt = 0;
 
 secretStarBtn?.addEventListener('click', () => {
+  if (!adminToken) return;
   const now = Date.now();
   if (now - lastStarClickAt > 2500) {
     starClickCount = 0;
@@ -186,11 +190,6 @@ secretStarBtn?.addEventListener('click', () => {
 
   if (starClickCount >= 3) {
     starClickCount = 0;
-    if (!adminToken) {
-      openSecretAfterUnlock = true;
-      passcodeInput?.focus();
-      return;
-    }
     clearAlerts();
     viewMode = viewMode === 'secret' ? 'console' : 'secret';
     soundFX.playChime();
@@ -699,6 +698,7 @@ lockBtn?.addEventListener('click', () => {
   cachedOverview = null;
   viewMode = 'console';
   openSecretAfterUnlock = false;
+  starClickCount = 0;
   clearAlerts();
   clearLoginError();
   renderActiveView();
