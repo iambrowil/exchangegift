@@ -167,6 +167,39 @@ export function generateSafeAccessCode() {
   return `${word}-${num}`;
 }
 
+export const DEFAULT_SITE_CONFIG = {
+  brand_title: 'MAAM JASMINE AND GRADE 9 - JOHN YEAR END PARTY',
+  hero_kicker: 'Exchange Gift',
+  hero_heading: 'Let the Christmas Magic Begin!',
+  hero_subtitle:
+    'Step into our snowy toy village! Pick a cheerful holiday character, build your secret gift wishlist, and see the friend assigned to you once the organizers run the Secret Santa draw.',
+  hero_image: 'assets/aistudio/Screenshot_2026-12-12-04-56-47-705_com.facebook.katana-edit_e08dfe04.jpg',
+  hero_image_alt: 'Welcome to Grade 9 John — Respect, Responsibility, Resilience, and Excellence'
+};
+
+export function validateHeroImageSource(raw) {
+  const src = String(raw || '').trim();
+  if (!src) return { valid: true, src: DEFAULT_SITE_CONFIG.hero_image };
+  if (/^data:image\/(jpeg|jpg|png|webp);base64,[a-zA-Z0-9+/=]+$/i.test(src)) {
+    return { valid: true, src };
+  }
+  if (/^assets\/[a-zA-Z0-9_.\-/]+$/i.test(src) && !src.includes('..')) {
+    return { valid: true, src };
+  }
+  try {
+    const parsed = new URL(src);
+    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+      return { valid: true, src: parsed.toString() };
+    }
+  } catch {
+    // invalid URL
+  }
+  return {
+    valid: false,
+    error: 'Please upload a JPG/PNG/WebP picture or enter a valid https:// or http:// image link.'
+  };
+}
+
 function createInitialSeedData() {
   const eventId = 'evt-jas-john-2026';
   const now = new Date().toISOString();
@@ -177,9 +210,10 @@ function createInitialSeedData() {
   // Leo: SNOW-101, Maya: STAR-202, Noah: GIFT-303, Chloe: BELL-404
   return {
     mode: 'demo',
+    site_config: { ...DEFAULT_SITE_CONFIG },
     event: {
       id: eventId,
-      name: 'MAAM JASMINE AND GRADE 9 - JOHN YEAR END PARTY',
+      name: DEFAULT_SITE_CONFIG.brand_title,
       description: 'Bring a wrapped mystery gift, wear your coziest holiday outfit, and get ready for games, food, and Secret Santa surprises!',
       event_date: '2026-12-20T16:00',
       venue: 'Quezon City Clubhouse',
@@ -447,6 +481,13 @@ class DemoAdapter {
         db.event.name = 'MAAM JASMINE AND GRADE 9 - JOHN YEAR END PARTY';
         upgraded = true;
       }
+      if (!db.site_config || typeof db.site_config !== 'object') {
+        db.site_config = {
+          ...DEFAULT_SITE_CONFIG,
+          brand_title: (db.event && db.event.name) || DEFAULT_SITE_CONFIG.brand_title
+        };
+        upgraded = true;
+      }
       if (upgraded) {
         this.writeDb(db);
       }
@@ -553,6 +594,7 @@ class DemoAdapter {
     const db = await this.ensureReady();
     return {
       event: db.event,
+      siteConfig: db.site_config || { ...DEFAULT_SITE_CONFIG },
       participantCount: db.participants.filter((p) => p.is_active).length
     };
   }
@@ -864,9 +906,15 @@ class DemoAdapter {
       coOrganizer = { displayName: coOrganizerName, generatedCode: coCode };
     }
 
+    const existingDb = this.readDb();
+    const preservedSiteConfig = existingDb?.site_config
+      ? { ...DEFAULT_SITE_CONFIG, ...existingDb.site_config, brand_title: eventName }
+      : { ...DEFAULT_SITE_CONFIG, brand_title: eventName };
+
     const eventDateOnly = eventDate.slice(0, 10);
     const freshDb = {
       mode: 'demo',
+      site_config: preservedSiteConfig,
       event: {
         id: eventId,
         name: eventName,
@@ -1046,6 +1094,9 @@ class DemoAdapter {
       registration_deadline: settings.registration_deadline,
       wishlist_deadline: settings.wishlist_deadline
     });
+    if (db.site_config && settings.name) {
+      db.site_config.brand_title = settings.name;
+    }
     this.writeDb(db);
     return db.event;
   }
@@ -1492,6 +1543,7 @@ class DemoAdapter {
 
     return {
       event: db.event,
+      siteConfig: db.site_config || { ...DEFAULT_SITE_CONFIG },
       accounts,
       wishlistItems,
       drawAssignments,
@@ -1594,6 +1646,50 @@ class DemoAdapter {
   async adminResetEntireParty(token) {
     this.requireAdmin(token);
     await this.resetDemo();
+  }
+
+  async adminUpdateSiteConfig(token, payload) {
+    this.requireAdmin(token);
+    const db = await this.ensureReady();
+
+    const brandTitle = String(payload.brand_title || '').trim().slice(0, 100);
+    const heroKicker = String(payload.hero_kicker || '').trim().slice(0, 60);
+    const heroHeading = String(payload.hero_heading || '').trim().slice(0, 100);
+    const heroSubtitle = String(payload.hero_subtitle || '').trim().slice(0, 360);
+    const heroImageAlt = String(payload.hero_image_alt || '').trim().slice(0, 140);
+
+    if (!brandTitle) {
+      throw new Error('Site title / header cannot be empty.');
+    }
+    if (!heroHeading) {
+      throw new Error('Hero headline cannot be empty.');
+    }
+
+    const imgCheck = validateHeroImageSource(payload.hero_image);
+    if (!imgCheck.valid) {
+      throw new Error(imgCheck.error);
+    }
+
+    db.site_config = {
+      brand_title: brandTitle,
+      hero_kicker: heroKicker || DEFAULT_SITE_CONFIG.hero_kicker,
+      hero_heading: heroHeading,
+      hero_subtitle: heroSubtitle || DEFAULT_SITE_CONFIG.hero_subtitle,
+      hero_image: imgCheck.src,
+      hero_image_alt: heroImageAlt || DEFAULT_SITE_CONFIG.hero_image_alt
+    };
+    db.event.name = brandTitle;
+    this.writeDb(db);
+    return db.site_config;
+  }
+
+  async adminResetSiteConfig(token) {
+    this.requireAdmin(token);
+    const db = await this.ensureReady();
+    db.site_config = { ...DEFAULT_SITE_CONFIG };
+    db.event.name = DEFAULT_SITE_CONFIG.brand_title;
+    this.writeDb(db);
+    return db.site_config;
   }
 }
 

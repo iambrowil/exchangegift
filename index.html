@@ -31,7 +31,6 @@
 
         <nav class="desktop-nav" aria-label="Main navigation">
           <a href="#how-it-works" class="nav-link">How It Works</a>
-          <a href="#party-info" class="nav-link">Party Info</a>
           <a href="#gift-rules" class="nav-link">Gift Rules</a>
           <a href="#safety" class="nav-link">Safety</a>
           <a href="dashboard.html" class="nav-link" id="nav-dashboard-link">Dashboard</a>
@@ -57,10 +56,10 @@
               <div class="meta-line" style="color:var(--gold);">
                 <span id="hero-event-name">MAAM JASMINE AND GRADE 9 - JOHN YEAR END PARTY</span>
                 <span class="meta-sep" aria-hidden="true">·</span>
-                <span>Exchange Gift</span>
+                <span id="hero-kicker-label">Exchange Gift</span>
               </div>
-              <h1>Let the Christmas Magic Begin!</h1>
-              <p class="hero-subtitle">
+              <h1 id="hero-heading">Let the Christmas Magic Begin!</h1>
+              <p class="hero-subtitle" id="hero-subtitle">
                 Step into our snowy toy village! Pick a cheerful holiday character, build your secret gift wishlist,
                 and see the friend assigned to you once the organizers run the Secret Santa draw.
               </p>
@@ -72,33 +71,11 @@
 
             <div class="hero-artwork-frame">
               <img
+                id="hero-image"
                 src="assets/aistudio/Screenshot_2026-12-12-04-56-47-705_com.facebook.katana-edit_e08dfe04.jpg"
                 alt="Welcome to Grade 9 John — Respect, Responsibility, Resilience, and Excellence"
                 referrerpolicy="no-referrer"
               />
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section class="snapshot-strip" id="party-info" aria-label="Party summary">
-        <div class="container">
-          <div class="snapshot-grid">
-            <div class="snapshot-item">
-              <div class="snapshot-label">Party Event</div>
-              <div class="snapshot-value" id="snap-event-name">MAAM JASMINE AND GRADE 9 - JOHN YEAR END PARTY</div>
-            </div>
-            <div class="snapshot-item">
-              <div class="snapshot-label">Date &amp; Venue</div>
-              <div class="snapshot-value" id="snap-date-venue">Dec 20 · Maple Clubhouse</div>
-            </div>
-            <div class="snapshot-item">
-              <div class="snapshot-label">Target Budget (PHP)</div>
-              <div class="snapshot-value" id="snap-budget">₱500 max</div>
-            </div>
-            <div class="snapshot-item">
-              <div class="snapshot-label">Wishers Joined</div>
-              <div class="snapshot-value tabular-nums" id="snap-count">6 Wishers</div>
             </div>
           </div>
         </div>
@@ -241,7 +218,7 @@
 
     <script type="module">
       import { db } from './js/supabase.js';
-      import { initSnowfall, initSharedChrome, formatDateFriendly, formatPesoBudget } from './js/app.js';
+      import { applySiteBranding, initSnowfall, initSharedChrome, formatPesoBudget } from './js/app.js';
 
       initSnowfall('snow-layer', 24);
       initSharedChrome(async () => {
@@ -250,16 +227,33 @@
       });
 
       async function hydrateLanding() {
-        const { event, participantCount } = await db.getPublicLandingData();
+        const { event, siteConfig } = await db.getPublicLandingData();
         const session = db.getSession();
 
-        document.getElementById('hero-event-name').textContent = event.name;
-        document.getElementById('snap-event-name').textContent = event.name;
-        document.getElementById('snap-date-venue').textContent = `${formatDateFriendly(event.event_date)} · ${event.venue}`;
+        const brandTitle = siteConfig?.brand_title || event.name;
+        applySiteBranding(brandTitle);
+        document.title = brandTitle;
+
+        document.getElementById('hero-event-name').textContent = brandTitle;
+        if (siteConfig?.hero_kicker) {
+          document.getElementById('hero-kicker-label').textContent = siteConfig.hero_kicker;
+        }
+        if (siteConfig?.hero_heading) {
+          document.getElementById('hero-heading').textContent = siteConfig.hero_heading;
+        }
+        if (siteConfig?.hero_subtitle) {
+          document.getElementById('hero-subtitle').textContent = siteConfig.hero_subtitle;
+        }
+        if (siteConfig?.hero_image) {
+          const heroImg = document.getElementById('hero-image');
+          heroImg.src = siteConfig.hero_image;
+          if (siteConfig.hero_image_alt) {
+            heroImg.alt = siteConfig.hero_image_alt;
+          }
+        }
+
         const budgetText = formatPesoBudget(event.gift_budget);
-        document.getElementById('snap-budget').textContent = budgetText;
         document.getElementById('rules-budget').textContent = budgetText;
-        document.getElementById('snap-count').textContent = `${participantCount} Wishers`;
 
         if (session) {
           const cta = document.getElementById('header-cta-btn');
@@ -270,6 +264,12 @@
           heroBtn.href = 'dashboard.html';
         }
       }
+
+      window.addEventListener('storage', (e) => {
+        if (e.key === 'ssk_demo_db_v4' || e.key === 'ssk_session_v1') {
+          hydrateLanding();
+        }
+      });
 
       hydrateLanding();
     </script>

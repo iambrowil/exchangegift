@@ -2,15 +2,18 @@
  * System Admin Login & Party Oversight Console
  * Holds admin authorization strictly in JS module memory (no localStorage/sessionStorage secrets).
  */
-import { db } from './supabase.js';
+import { db, DEFAULT_SITE_CONFIG } from './supabase.js';
 import {
+  applySiteBranding,
   escapeAttr,
   escapeHtml,
   formatDateFriendly,
   formatPesoBudget,
   formatPriorityLabel,
+  readImageAsDataUrl,
   renderAvatarHtml,
-  soundFX
+  soundFX,
+  validateImageFile
 } from './app.js';
 
 let adminToken = null;
@@ -103,6 +106,7 @@ function switchAdminTab(tab) {
   });
 
   document.getElementById('admin-panel-accounts').style.display = activeTab === 'accounts' ? 'block' : 'none';
+  document.getElementById('admin-panel-branding').style.display = activeTab === 'branding' ? 'block' : 'none';
   document.getElementById('admin-panel-matches').style.display = activeTab === 'matches' ? 'block' : 'none';
   document.getElementById('admin-panel-wishlists').style.display = activeTab === 'wishlists' ? 'block' : 'none';
   document.getElementById('admin-panel-socials').style.display = activeTab === 'socials' ? 'block' : 'none';
@@ -485,10 +489,14 @@ async function refreshOverview() {
     return;
   }
 
-  const { event, accounts, wishlistItems, drawAssignments, socialPosts, secretChats } = cachedOverview;
+  const { event, siteConfig, accounts, wishlistItems, drawAssignments, socialPosts, secretChats } = cachedOverview;
 
-  document.getElementById('admin-event-name').textContent = event.name;
+  const brandTitle = siteConfig?.brand_title || event.name;
+  applySiteBranding(brandTitle);
+  document.getElementById('admin-event-name').textContent = brandTitle;
   document.getElementById('admin-event-meta').textContent = `${event.venue} · ${formatDateFriendly(event.event_date)} · ${formatPesoBudget(event.gift_budget)}`;
+
+  populateBrandingForm(siteConfig, brandTitle);
 
   const orgCount = accounts.filter((a) => a.role === 'organizer').length;
   const wisherCount = accounts.length - orgCount;
@@ -513,6 +521,95 @@ async function refreshOverview() {
   renderWishlistsAndAnnouncements();
   renderSocialsMonitor();
 }
+
+let pendingHeroImage = DEFAULT_SITE_CONFIG.hero_image;
+
+function setHeroPreview(src) {
+  pendingHeroImage = src || DEFAULT_SITE_CONFIG.hero_image;
+  const preview = document.getElementById('hero-preview-img');
+  if (preview) {
+    preview.src = pendingHeroImage;
+  }
+}
+
+function populateBrandingForm(siteConfig, fallbackTitle) {
+  const cfg = siteConfig || DEFAULT_SITE_CONFIG;
+  document.getElementById('brand-title-input').value = cfg.brand_title || fallbackTitle || DEFAULT_SITE_CONFIG.brand_title;
+  document.getElementById('hero-kicker-input').value = cfg.hero_kicker || DEFAULT_SITE_CONFIG.hero_kicker;
+  document.getElementById('hero-heading-input').value = cfg.hero_heading || DEFAULT_SITE_CONFIG.hero_heading;
+  document.getElementById('hero-subtitle-input').value = cfg.hero_subtitle || DEFAULT_SITE_CONFIG.hero_subtitle;
+  document.getElementById('hero-image-alt-input').value = cfg.hero_image_alt || DEFAULT_SITE_CONFIG.hero_image_alt;
+  const currentImg = cfg.hero_image || DEFAULT_SITE_CONFIG.hero_image;
+  document.getElementById('hero-image-url').value = currentImg.startsWith('data:') ? '' : currentImg;
+  setHeroPreview(currentImg);
+}
+
+document.getElementById('hero-image-file')?.addEventListener('change', async (e) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  const check = validateImageFile(file);
+  if (!check.valid) {
+    showError(check.error);
+    e.target.value = '';
+    return;
+  }
+  try {
+    const dataUrl = await readImageAsDataUrl(file, 1280);
+    document.getElementById('hero-image-url').value = '';
+    setHeroPreview(dataUrl);
+    soundFX.playTick();
+  } catch (err) {
+    showError(err.message);
+  }
+});
+
+document.getElementById('hero-image-url')?.addEventListener('input', (e) => {
+  const val = e.target.value.trim();
+  if (val && (/^https?:\/\//i.test(val) || /^assets\//i.test(val))) {
+    setHeroPreview(val);
+  }
+});
+
+document.getElementById('hero-use-default-img-btn')?.addEventListener('click', () => {
+  document.getElementById('hero-image-file').value = '';
+  document.getElementById('hero-image-url').value = DEFAULT_SITE_CONFIG.hero_image;
+  setHeroPreview(DEFAULT_SITE_CONFIG.hero_image);
+  soundFX.playTick();
+});
+
+document.getElementById('admin-branding-form')?.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const urlVal = document.getElementById('hero-image-url').value.trim();
+  const chosenImage = urlVal || pendingHeroImage;
+
+  try {
+    await db.adminUpdateSiteConfig(adminToken, {
+      brand_title: document.getElementById('brand-title-input').value,
+      hero_kicker: document.getElementById('hero-kicker-input').value,
+      hero_heading: document.getElementById('hero-heading-input').value,
+      hero_subtitle: document.getElementById('hero-subtitle-input').value,
+      hero_image_alt: document.getElementById('hero-image-alt-input').value,
+      hero_image: chosenImage
+    });
+    soundFX.playChime();
+    showSuccess('Hero image, header text, and site title saved!');
+    await refreshOverview();
+  } catch (err) {
+    showError(err.message);
+  }
+});
+
+document.getElementById('hero-reset-all-btn')?.addEventListener('click', async () => {
+  try {
+    await db.adminResetSiteConfig(adminToken);
+    document.getElementById('hero-image-file').value = '';
+    soundFX.playTick();
+    showSuccess('Hero image and header title restored to defaults.');
+    await refreshOverview();
+  } catch (err) {
+    showError(err.message);
+  }
+});
 
 loginForm?.addEventListener('submit', async (e) => {
   e.preventDefault();

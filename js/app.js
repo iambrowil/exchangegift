@@ -317,6 +317,26 @@ export function startCountdown(targetIso, elements) {
   return window.setInterval(update, 1000);
 }
 
+export function applySiteBranding(brandTitle) {
+  const clean = String(brandTitle || '').trim();
+  if (!clean) return;
+  document.querySelectorAll('.brand-wordmark').forEach((el) => {
+    el.textContent = clean;
+  });
+}
+
+function syncStoredBranding() {
+  try {
+    const raw = localStorage.getItem('ssk_demo_db_v4');
+    if (!raw) return;
+    const parsed = JSON.parse(raw);
+    const title = parsed?.site_config?.brand_title || parsed?.event?.name;
+    if (title) applySiteBranding(title);
+  } catch {
+    // ignore storage parse failure
+  }
+}
+
 /**
  * Wire Sound Toggles & Shared Demo Reset Button
  */
@@ -331,6 +351,13 @@ export function initSharedChrome(onDemoReset) {
         onDemoReset();
       }
     });
+  });
+
+  syncStoredBranding();
+  window.addEventListener('storage', (e) => {
+    if (e.key === 'ssk_demo_db_v4') {
+      syncStoredBranding();
+    }
   });
 
   initSecretAdminBugTrigger();
