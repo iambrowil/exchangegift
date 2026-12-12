@@ -296,6 +296,28 @@ export function initSnowfall(containerId = 'snow-layer', count = 22) {
   }
 }
 
+export function initStarfield(containerId = 'admin-star-layer', count = 42) {
+  const container = document.getElementById(containerId);
+  if (!container) return;
+
+  container.innerHTML = '';
+  for (let i = 0; i < count; i++) {
+    const star = document.createElement('span');
+    star.className = 'bg-star';
+    const size = 9 + (i % 4) * 3;
+    const x = ((i * 37 + 13) % 96) + 2;
+    const y = ((i * 53 + 7) % 92) + 3;
+    star.style.left = `${x}%`;
+    star.style.top = `${y}%`;
+    star.style.width = `${size}px`;
+    star.style.height = `${size}px`;
+    star.style.animationDuration = `${2.4 + (i % 5) * 0.75}s`;
+    star.style.animationDelay = `${-(i * 0.45)}s`;
+    star.innerHTML = `<svg viewBox="0 0 24 24" fill="currentColor" width="100%" height="100%" aria-hidden="true"><path d="M12 2l2.4 6.6L21 11l-6.6 2.4L12 20l-2.4-6.6L3 11l6.6-2.4z"/></svg>`;
+    container.appendChild(star);
+  }
+}
+
 /**
  * Live Countdown Helper
  */

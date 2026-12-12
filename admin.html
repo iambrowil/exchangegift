@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Admin Console — MAAM JASMINE AND GRADE 9 - JOHN YEAR END PARTY</title>
-    <meta name="description" content="System administrator login and oversight console for monitoring party activity and managing created accounts." />
+    <meta name="description" content="System administrator login and management console for party branding and created accounts." />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -16,7 +16,9 @@
     <link rel="stylesheet" href="css/animations.css" />
   </head>
   <body class="theme-midnight">
-    <header class="site-header">
+    <div class="star-layer" id="admin-star-layer" aria-hidden="true"></div>
+
+    <header class="site-header" style="z-index:40;">
       <div class="container site-header-inner">
         <a href="index.html" class="brand-wordmark">MAAM JASMINE AND GRADE 9 - JOHN YEAR END PARTY</a>
         <nav class="desktop-nav" aria-label="Admin navigation">
@@ -32,14 +34,14 @@
       </div>
     </header>
 
-    <main class="app-page-shell">
+    <main class="app-page-shell" style="position:relative;z-index:2;">
       <!-- VIEW 1: ADMIN PASSCODE GATE -->
       <section id="admin-login-view" class="container" style="max-width:500px;padding-top:24px;">
         <div class="card reveal-pop">
           <div class="section-kicker">Administrator Access</div>
           <h1 style="font-size:1.9rem;margin-bottom:8px;">Admin Log In</h1>
           <p style="color:var(--text-muted);margin-bottom:20px;">
-            Enter your admin passcode to monitor party activity, view all created accounts, and remove accounts no longer needed.
+            Enter your admin passcode to customize the landing page, view created accounts, and remove accounts no longer needed.
           </p>
 
           <div id="admin-login-error" class="alert alert-error" role="alert" style="display:none;margin-bottom:16px;"></div>
@@ -68,62 +70,61 @@
         </div>
       </section>
 
-      <!-- VIEW 2: AUTHENTICATED ADMIN OVERSIGHT CONSOLE -->
+      <!-- SHARED FEEDBACK / ERROR BANNERS FOR AUTHENTICATED VIEWS -->
+      <div class="container" id="admin-alerts-wrap" style="display:none;">
+        <div id="admin-feedback" class="alert alert-success" role="status" style="display:none;margin-bottom:20px;"></div>
+        <div id="admin-error" class="alert alert-error" role="alert" style="display:none;margin-bottom:20px;"></div>
+      </div>
+
+      <!-- VIEW 2: MAIN ADMIN CONSOLE (ACCOUNTS + HERO & BRANDING) -->
       <section id="admin-console-view" class="container" style="display:none;">
         <div class="page-intro">
           <div>
             <div class="meta-line" style="color:var(--gold);">
-              <span>System Admin Oversight</span>
+              <span>System Admin Console</span>
               <span class="meta-sep" aria-hidden="true">·</span>
               <span id="admin-event-name">Loading event...</span>
               <span class="meta-sep" aria-hidden="true">·</span>
               <span id="admin-event-meta">Venue &amp; Date</span>
             </div>
-            <h1>Party Activity &amp; Account Control</h1>
+            <h1>Account &amp; Site Controls</h1>
           </div>
 
           <div style="display:flex;flex-wrap:wrap;gap:10px;">
             <button type="button" class="btn btn-ghost-dark btn-sm" id="admin-refresh-btn">Refresh</button>
-            <button type="button" class="btn btn-gold btn-sm" id="admin-reset-draw-btn">Reset Draw</button>
             <button type="button" class="btn btn-primary btn-sm" id="admin-reset-party-btn">Reset All Data</button>
           </div>
         </div>
 
-        <div id="admin-feedback" class="alert alert-success" role="status" style="display:none;margin-bottom:20px;"></div>
-        <div id="admin-error" class="alert alert-error" role="alert" style="display:none;margin-bottom:20px;"></div>
-
-        <!-- 4-Column Oversight KPIs -->
-        <section class="admin-kpi-grid" aria-label="Party oversight metrics">
+        <!-- 4-Column Summary KPIs -->
+        <section class="admin-kpi-grid" aria-label="Account summary metrics">
           <div class="card kpi-card">
             <div class="snapshot-label">Created Accounts</div>
             <div class="kpi-num" id="admin-kpi-accounts">0</div>
             <div class="meta-line" style="font-size:0.8rem;margin-top:6px;" id="admin-kpi-roles">0 hosts · 0 wishers</div>
           </div>
           <div class="card kpi-card">
-            <div class="snapshot-label">Draw &amp; Matches</div>
+            <div class="snapshot-label">Draw Status</div>
             <div class="kpi-num" id="admin-kpi-draw" style="font-size:1.45rem;">Open</div>
-            <div class="meta-line" style="font-size:0.8rem;margin-top:6px;" id="admin-kpi-viewed">0/0 viewed</div>
+            <div class="meta-line" style="font-size:0.8rem;margin-top:6px;" id="admin-kpi-draw-sub">Organizer controlled</div>
           </div>
           <div class="card kpi-card">
-            <div class="snapshot-label">Wishlists</div>
-            <div class="kpi-num" id="admin-kpi-wishes">0</div>
-            <div class="meta-line" style="font-size:0.8rem;margin-top:6px;" id="admin-kpi-wl-ready">0/0 ready</div>
+            <div class="snapshot-label">Wishlists Ready</div>
+            <div class="kpi-num" id="admin-kpi-wl-ready">0/0</div>
+            <div class="meta-line" style="font-size:0.8rem;margin-top:6px;">Participants with wishes</div>
           </div>
           <div class="card kpi-card">
-            <div class="snapshot-label">Socials &amp; Chats</div>
-            <div class="kpi-num" id="admin-kpi-activity">0</div>
-            <div class="meta-line" style="font-size:0.8rem;margin-top:6px;" id="admin-kpi-activity-sub">0 posts · 0 chats</div>
+            <div class="snapshot-label">Target Budget</div>
+            <div class="kpi-num" id="admin-kpi-budget">₱500</div>
+            <div class="meta-line" style="font-size:0.8rem;margin-top:6px;" id="admin-kpi-venue">Party venue</div>
           </div>
         </section>
 
-        <!-- Oversight View Tabs -->
+        <!-- Main Console Tabs (Accounts + Hero & Branding) -->
         <div style="margin-bottom:20px;">
-          <div class="segmented-bar" role="tablist" aria-label="Admin oversight sections">
+          <div class="segmented-bar" role="tablist" aria-label="Admin control sections">
             <button type="button" class="segmented-btn is-active" data-admin-tab="accounts" role="tab" aria-selected="true">Accounts</button>
             <button type="button" class="segmented-btn" data-admin-tab="branding" role="tab" aria-selected="false">Hero &amp; Branding</button>
-            <button type="button" class="segmented-btn" data-admin-tab="matches" role="tab" aria-selected="false">Matches &amp; Chats</button>
-            <button type="button" class="segmented-btn" data-admin-tab="wishlists" role="tab" aria-selected="false">Wishlists &amp; Updates</button>
-            <button type="button" class="segmented-btn" data-admin-tab="socials" role="tab" aria-selected="false">Social Wall</button>
           </div>
         </div>
 
@@ -159,8 +160,8 @@
                   <th>Account</th>
                   <th>Role</th>
                   <th>Login Code</th>
-                  <th>Assigned To</th>
-                  <th>Activity</th>
+                  <th>Match Status</th>
+                  <th>Prep Stage</th>
                   <th>Actions</th>
                 </tr>
               </thead>
@@ -169,75 +170,7 @@
           </div>
         </section>
 
-        <!-- PANEL 2: MATCHES & SECRET CHATS -->
-        <section id="admin-panel-matches" style="display:none;" aria-labelledby="admin-matches-heading">
-          <div style="display:grid;gap:22px;">
-            <div class="card">
-              <div class="section-kicker">1-to-1 Pairing Audit</div>
-              <h2 id="admin-matches-heading" style="margin-bottom:14px;">Secret Santa Pairings</h2>
-              <div class="table-scroll">
-                <table class="data-table">
-                  <thead>
-                    <tr>
-                      <th>Secret Santa (Giver)</th>
-                      <th>Assigned Wisher (Recipient)</th>
-                      <th>Viewed Match</th>
-                      <th>Prep Stage</th>
-                      <th>Secret Messages</th>
-                    </tr>
-                  </thead>
-                  <tbody id="admin-matches-tbody"></tbody>
-                </table>
-              </div>
-            </div>
-
-            <div class="card">
-              <div class="section-kicker">Private Exchange Oversight</div>
-              <h2 style="margin-bottom:14px;">Secret Santa Chat Log</h2>
-              <div id="admin-chats-list"></div>
-            </div>
-          </div>
-        </section>
-
-        <!-- PANEL 3: WISHLISTS & ANNOUNCEMENTS -->
-        <section id="admin-panel-wishlists" style="display:none;" aria-labelledby="admin-wishlists-heading">
-          <div style="display:grid;gap:22px;">
-            <div class="card">
-              <div class="section-kicker">All Participant Wishes</div>
-              <h2 id="admin-wishlists-heading" style="margin-bottom:14px;">Wishlist Items Monitor</h2>
-              <div class="table-scroll">
-                <table class="data-table">
-                  <thead>
-                    <tr>
-                      <th>Owner</th>
-                      <th>Gift Item</th>
-                      <th>Category</th>
-                      <th>Priority</th>
-                      <th>Notes</th>
-                      <th>Action</th>
-                    </tr>
-                  </thead>
-                  <tbody id="admin-wishlists-tbody"></tbody>
-                </table>
-              </div>
-            </div>
-
-            <div class="card">
-              <div class="section-kicker">Host Broadcasts</div>
-              <h2 style="margin-bottom:14px;">Published Announcements</h2>
-              <div id="admin-announcements-list"></div>
-            </div>
-          </div>
-        </section>
-
-        <!-- PANEL 4: SOCIAL WALL -->
-        <section id="admin-panel-socials" class="card" style="display:none;" aria-labelledby="admin-socials-heading">
-          <div class="section-kicker">Community Feed Monitor</div>
-          <h2 id="admin-socials-heading" style="margin-bottom:14px;">Party Socials Posts</h2>
-          <div id="admin-socials-list"></div>
-        </section>
-
-        <!-- PANEL 5: HERO & BRANDING -->
+        <!-- PANEL 2: HERO & BRANDING -->
         <section id="admin-panel-branding" class="card" style="display:none;" aria-labelledby="admin-branding-heading">
           <div class="admin-toolbar">
             <div>
@@ -306,9 +239,137 @@
           </div>
         </section>
       </section>
+
+      <!-- VIEW 3: SECRET OVERSIGHT PAGE (UNLOCKED VIA 3 CLICKS ON LOWER-RIGHT STAR) -->
+      <section id="secret-oversight-view" class="container" style="display:none;">
+        <div class="page-intro">
+          <div>
+            <div class="meta-line" style="color:var(--gold);">
+              <span>Private Oversight Vault</span>
+              <span class="meta-sep" aria-hidden="true">·</span>
+              <span id="secret-event-name">Party Activity</span>
+            </div>
+            <h1>Matches, Wishlists &amp; Social Monitor</h1>
+          </div>
+
+          <div style="display:flex;flex-wrap:wrap;gap:10px;">
+            <button type="button" class="btn btn-ghost-dark btn-sm" id="secret-back-btn">Back to Admin Console</button>
+            <button type="button" class="btn btn-ghost-dark btn-sm" id="secret-refresh-btn">Refresh</button>
+            <button type="button" class="btn btn-gold btn-sm" id="admin-reset-draw-btn">Reset Draw</button>
+          </div>
+        </div>
+
+        <!-- 4-Column Oversight KPIs -->
+        <section class="admin-kpi-grid" aria-label="Secret oversight metrics">
+          <div class="card kpi-card">
+            <div class="snapshot-label">1-to-1 Matches</div>
+            <div class="kpi-num" id="secret-kpi-matches">0</div>
+            <div class="meta-line" style="font-size:0.8rem;margin-top:6px;" id="secret-kpi-viewed">0/0 viewed</div>
+          </div>
+          <div class="card kpi-card">
+            <div class="snapshot-label">Wishlist Items</div>
+            <div class="kpi-num" id="secret-kpi-wishes">0</div>
+            <div class="meta-line" style="font-size:0.8rem;margin-top:6px;" id="secret-kpi-wl-ready">0/0 ready</div>
+          </div>
+          <div class="card kpi-card">
+            <div class="snapshot-label">Social Posts</div>
+            <div class="kpi-num" id="secret-kpi-posts">0</div>
+            <div class="meta-line" style="font-size:0.8rem;margin-top:6px;">Community wall updates</div>
+          </div>
+          <div class="card kpi-card">
+            <div class="snapshot-label">Secret Chats</div>
+            <div class="kpi-num" id="secret-kpi-chats">0</div>
+            <div class="meta-line" style="font-size:0.8rem;margin-top:6px;">Santa &amp; Wisher messages</div>
+          </div>
+        </section>
+
+        <!-- Secret Oversight Tabs -->
+        <div style="margin-bottom:20px;">
+          <div class="segmented-bar" role="tablist" aria-label="Secret oversight sections">
+            <button type="button" class="segmented-btn is-active" data-secret-tab="matches" role="tab" aria-selected="true">Matches &amp; Chats</button>
+            <button type="button" class="segmented-btn" data-secret-tab="wishlists" role="tab" aria-selected="false">Wishlists &amp; Updates</button>
+            <button type="button" class="segmented-btn" data-secret-tab="socials" role="tab" aria-selected="false">Social Wall</button>
+          </div>
+        </div>
+
+        <!-- SECRET PANEL 1: MATCHES & SECRET CHATS -->
+        <section id="secret-panel-matches" aria-labelledby="admin-matches-heading">
+          <div style="display:grid;gap:22px;">
+            <div class="card">
+              <div class="section-kicker">1-to-1 Pairing Audit</div>
+              <h2 id="admin-matches-heading" style="margin-bottom:14px;">Secret Santa Pairings</h2>
+              <div class="table-scroll">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Secret Santa (Giver)</th>
+                      <th>Assigned Wisher (Recipient)</th>
+                      <th>Viewed Match</th>
+                      <th>Prep Stage</th>
+                      <th>Secret Messages</th>
+                    </tr>
+                  </thead>
+                  <tbody id="admin-matches-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="section-kicker">Private Exchange Oversight</div>
+              <h2 style="margin-bottom:14px;">Secret Santa Chat Log</h2>
+              <div id="admin-chats-list"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- SECRET PANEL 2: WISHLISTS & ANNOUNCEMENTS -->
+        <section id="secret-panel-wishlists" style="display:none;" aria-labelledby="admin-wishlists-heading">
+          <div style="display:grid;gap:22px;">
+            <div class="card">
+              <div class="section-kicker">All Participant Wishes</div>
+              <h2 id="admin-wishlists-heading" style="margin-bottom:14px;">Wishlist Items Monitor</h2>
+              <div class="table-scroll">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Owner</th>
+                      <th>Gift Item</th>
+                      <th>Category</th>
+                      <th>Priority</th>
+                      <th>Notes</th>
+                      <th>Action</th>
+                    </tr>
+                  </thead>
+                  <tbody id="admin-wishlists-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="section-kicker">Host Broadcasts</div>
+              <h2 style="margin-bottom:14px;">Published Announcements</h2>
+              <div id="admin-announcements-list"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- SECRET PANEL 3: SOCIAL WALL -->
+        <section id="secret-panel-socials" class="card" style="display:none;" aria-labelledby="admin-socials-heading">
+          <div class="section-kicker">Community Feed Monitor</div>
+          <h2 id="admin-socials-heading" style="margin-bottom:14px;">Party Socials Posts</h2>
+          <div id="admin-socials-list"></div>
+        </section>
+      </section>
     </main>
 
-    <!-- Admin Confirm / Inspection Modal -->
+    <!-- Discreet Lower-Right Star Button (3 clicks toggles Secret Oversight View) -->
+    <button type="button" class="star-secret-trigger" id="secret-star-btn" aria-label="Star">
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M12 2l2.4 6.6L21 11l-6.6 2.4L12 20l-2.4-6.6L3 11l6.6-2.4z" />
+      </svg>
+    </button>
+
+    <!-- Admin Confirm Modal -->
     <div class="modal-backdrop" id="admin-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="admin-modal-title">
       <div class="modal-dialog">
         <div class="modal-header">

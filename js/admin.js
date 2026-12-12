@@ -1,5 +1,5 @@
 /**
- * System Admin Login & Party Oversight Console
+ * System Admin Login, Branding Control & Secret Oversight Vault
  * Holds admin authorization strictly in JS module memory (no localStorage/sessionStorage secrets).
  */
 import { db, DEFAULT_SITE_CONFIG } from './supabase.js';
@@ -10,18 +10,26 @@ import {
   formatDateFriendly,
   formatPesoBudget,
   formatPriorityLabel,
+  initStarfield,
   readImageAsDataUrl,
   renderAvatarHtml,
   soundFX,
   validateImageFile
 } from './app.js';
 
+initStarfield('admin-star-layer', 44);
+
 let adminToken = null;
 let cachedOverview = null;
-let activeTab = 'accounts';
+let activeMainTab = 'accounts';
+let activeSecretTab = 'matches';
+let viewMode = 'console'; // 'console' | 'secret'
+let openSecretAfterUnlock = false;
 
 const loginView = document.getElementById('admin-login-view');
+const alertsWrap = document.getElementById('admin-alerts-wrap');
 const consoleView = document.getElementById('admin-console-view');
+const secretView = document.getElementById('secret-oversight-view');
 const exitLink = document.getElementById('admin-exit-link');
 const lockBtn = document.getElementById('admin-lock-btn');
 
@@ -39,6 +47,21 @@ const modalBody = document.getElementById('admin-modal-body');
 
 const searchInput = document.getElementById('admin-account-search');
 const roleFilter = document.getElementById('admin-role-filter');
+const secretStarBtn = document.getElementById('secret-star-btn');
+
+function syncStoredHeaderBranding() {
+  try {
+    const raw = localStorage.getItem('ssk_demo_db_v4');
+    if (!raw) return;
+    const parsed = JSON.parse(raw);
+    const title = parsed?.site_config?.brand_title || parsed?.event?.name;
+    if (title) applySiteBranding(title);
+  } catch {
+    // ignore storage parse failure
+  }
+}
+
+syncStoredHeaderBranding();
 
 function showLoginError(msg) {
   loginErrorBox.textContent = msg;
@@ -59,6 +82,11 @@ function showError(msg) {
   feedbackBox.style.display = 'none';
   errorBox.textContent = msg;
   errorBox.style.display = 'flex';
+}
+
+function clearAlerts() {
+  feedbackBox.style.display = 'none';
+  errorBox.style.display = 'none';
 }
 
 function closeModal() {
@@ -90,32 +118,91 @@ function formatDateTimeShort(iso) {
   return `${formatDateFriendly(iso)} · ${d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`;
 }
 
-function setAuthState(authenticated) {
+function renderActiveView() {
+  const authenticated = Boolean(adminToken);
   loginView.style.display = authenticated ? 'none' : 'block';
-  consoleView.style.display = authenticated ? 'block' : 'none';
+  alertsWrap.style.display = authenticated ? 'block' : 'none';
   exitLink.style.display = authenticated ? 'none' : 'inline-flex';
   lockBtn.style.display = authenticated ? 'inline-flex' : 'none';
+
+  if (!authenticated) {
+    consoleView.style.display = 'none';
+    secretView.style.display = 'none';
+    return;
+  }
+
+  consoleView.style.display = viewMode === 'console' ? 'block' : 'none';
+  secretView.style.display = viewMode === 'secret' ? 'block' : 'none';
 }
 
-function switchAdminTab(tab) {
-  activeTab = tab;
+function switchMainTab(tab) {
+  activeMainTab = tab === 'branding' ? 'branding' : 'accounts';
   document.querySelectorAll('[data-admin-tab]').forEach((btn) => {
-    const active = btn.getAttribute('data-admin-tab') === activeTab;
+    const active = btn.getAttribute('data-admin-tab') === activeMainTab;
     btn.classList.toggle('is-active', active);
     btn.setAttribute('aria-selected', active ? 'true' : 'false');
   });
 
-  document.getElementById('admin-panel-accounts').style.display = activeTab === 'accounts' ? 'block' : 'none';
-  document.getElementById('admin-panel-branding').style.display = activeTab === 'branding' ? 'block' : 'none';
-  document.getElementById('admin-panel-matches').style.display = activeTab === 'matches' ? 'block' : 'none';
-  document.getElementById('admin-panel-wishlists').style.display = activeTab === 'wishlists' ? 'block' : 'none';
-  document.getElementById('admin-panel-socials').style.display = activeTab === 'socials' ? 'block' : 'none';
+  document.getElementById('admin-panel-accounts').style.display = activeMainTab === 'accounts' ? 'block' : 'none';
+  document.getElementById('admin-panel-branding').style.display = activeMainTab === 'branding' ? 'block' : 'none';
+}
+
+function switchSecretTab(tab) {
+  activeSecretTab = ['matches', 'wishlists', 'socials'].includes(tab) ? tab : 'matches';
+  document.querySelectorAll('[data-secret-tab]').forEach((btn) => {
+    const active = btn.getAttribute('data-secret-tab') === activeSecretTab;
+    btn.classList.toggle('is-active', active);
+    btn.setAttribute('aria-selected', active ? 'true' : 'false');
+  });
+
+  document.getElementById('secret-panel-matches').style.display = activeSecretTab === 'matches' ? 'block' : 'none';
+  document.getElementById('secret-panel-wishlists').style.display = activeSecretTab === 'wishlists' ? 'block' : 'none';
+  document.getElementById('secret-panel-socials').style.display = activeSecretTab === 'socials' ? 'block' : 'none';
 }
 
 document.querySelectorAll('[data-admin-tab]').forEach((btn) => {
-  btn.addEventListener('click', () => {
-    switchAdminTab(btn.getAttribute('data-admin-tab'));
-  });
+  btn.addEventListener('click', () => switchMainTab(btn.getAttribute('data-admin-tab')));
+});
+
+document.querySelectorAll('[data-secret-tab]').forEach((btn) => {
+  btn.addEventListener('click', () => switchSecretTab(btn.getAttribute('data-secret-tab')));
+});
+
+// Lower-right secret star trigger (3 clicks reveals/toggles the Secret Oversight Page)
+let starClickCount = 0;
+let lastStarClickAt = 0;
+
+secretStarBtn?.addEventListener('click', () => {
+  const now = Date.now();
+  if (now - lastStarClickAt > 2500) {
+    starClickCount = 0;
+  }
+  starClickCount += 1;
+  lastStarClickAt = now;
+
+  secretStarBtn.classList.remove('is-tapped');
+  void secretStarBtn.offsetWidth;
+  secretStarBtn.classList.add('is-tapped');
+
+  if (starClickCount >= 3) {
+    starClickCount = 0;
+    if (!adminToken) {
+      openSecretAfterUnlock = true;
+      passcodeInput?.focus();
+      return;
+    }
+    clearAlerts();
+    viewMode = viewMode === 'secret' ? 'console' : 'secret';
+    soundFX.playChime();
+    renderActiveView();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+});
+
+document.getElementById('secret-back-btn')?.addEventListener('click', () => {
+  clearAlerts();
+  viewMode = 'console';
+  renderActiveView();
 });
 
 function renderAccountsTable() {
@@ -147,7 +234,7 @@ function renderAccountsTable() {
   tbody.innerHTML = filtered
     .map((acc) => {
       const roleLabel = acc.role === 'organizer' ? 'Organizer + Wisher' : 'Wisher';
-      const matchText = acc.assigned_to_name ? `→ ${escapeHtml(acc.assigned_to_name)}` : 'Not drawn';
+      const matchState = acc.assigned_to_name ? 'Matched' : 'Pending';
       return `
         <tr>
           <td>
@@ -166,15 +253,10 @@ function renderAccountsTable() {
               <button type="button" class="btn btn-outline btn-sm" data-admin-copy="${escapeAttr(acc.id)}">Copy</button>
             </div>
           </td>
-          <td>${matchText}</td>
-          <td class="tabular-nums" style="font-size:0.86rem;">
-            ${acc.wishlist_count} wishes · ${acc.post_count} posts · ${escapeHtml(formatPrepLabel(acc.prep_stage))}
-          </td>
+          <td>${matchState}</td>
+          <td>${escapeHtml(formatPrepLabel(acc.prep_stage))}</td>
           <td>
-            <div style="display:flex;flex-wrap:wrap;gap:6px;">
-              <button type="button" class="btn btn-outline btn-sm" data-admin-view-wishes="${escapeAttr(acc.id)}">Wishes</button>
-              <button type="button" class="btn btn-outline btn-sm" style="color:var(--red-dark);" data-admin-delete-account="${escapeAttr(acc.id)}">Delete</button>
-            </div>
+            <button type="button" class="btn btn-outline btn-sm" style="color:var(--red-dark);" data-admin-delete-account="${escapeAttr(acc.id)}">Delete</button>
           </td>
         </tr>
       `;
@@ -198,40 +280,6 @@ function renderAccountsTable() {
     });
   });
 
-  tbody.querySelectorAll('[data-admin-view-wishes]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const acc = cachedOverview.accounts.find((a) => a.id === btn.getAttribute('data-admin-view-wishes'));
-      if (!acc) return;
-      const items = cachedOverview.wishlistItems.filter((w) => w.participant_id === acc.id);
-      modalTitle.textContent = `${acc.display_name}'s Wishlist (${items.length})`;
-      if (!items.length) {
-        modalBody.innerHTML = `<p style="color:var(--text-muted);">No wishlist items added by this account yet.</p>`;
-      } else {
-        modalBody.innerHTML = `
-          <div style="display:grid;gap:12px;">
-            ${items
-              .map((item) => {
-                const prio = formatPriorityLabel(item.priority);
-                return `
-                  <div style="padding:12px;border:1px solid var(--border-subtle);border-radius:12px;">
-                    <div class="meta-line" style="font-size:0.78rem;margin-bottom:4px;">
-                      <span class="priority-text ${prio.cls}">${prio.text}</span>
-                      <span class="meta-sep">·</span>
-                      <span>${escapeHtml(item.category || 'Gift')}</span>
-                    </div>
-                    <strong>${escapeHtml(item.item_name)}</strong>
-                    ${item.description ? `<p style="font-size:0.88rem;color:var(--text-muted);margin-top:4px;">${escapeHtml(item.description)}</p>` : ''}
-                  </div>
-                `;
-              })
-              .join('')}
-          </div>
-        `;
-      }
-      modalBackdrop.classList.add('is-open');
-    });
-  });
-
   tbody.querySelectorAll('[data-admin-delete-account]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const acc = cachedOverview.accounts.find((a) => a.id === btn.getAttribute('data-admin-delete-account'));
@@ -240,7 +288,7 @@ function renderAccountsTable() {
       modalTitle.textContent = `Delete Account: ${acc.display_name}?`;
       modalBody.innerHTML = `
         <p style="color:var(--text-muted);margin-bottom:14px;">
-          This permanently deletes <strong>${escapeHtml(acc.display_name)}</strong> (${acc.role === 'organizer' ? 'Organizer + Wisher' : 'Wisher'}), along with their ${acc.wishlist_count} wishlist item(s) and ${acc.post_count} social post(s).
+          This permanently deletes <strong>${escapeHtml(acc.display_name)}</strong> (${acc.role === 'organizer' ? 'Organizer + Wisher' : 'Wisher'}) and any associated wishes or posts.
         </p>
         ${
           hasDraw
@@ -484,7 +532,8 @@ async function refreshOverview() {
     cachedOverview = await db.getAdminOverviewData(adminToken);
   } catch (err) {
     adminToken = null;
-    setAuthState(false);
+    viewMode = 'console';
+    renderActiveView();
     showLoginError(err.message || 'Admin session expired.');
     return;
   }
@@ -495,6 +544,7 @@ async function refreshOverview() {
   applySiteBranding(brandTitle);
   document.getElementById('admin-event-name').textContent = brandTitle;
   document.getElementById('admin-event-meta').textContent = `${event.venue} · ${formatDateFriendly(event.event_date)} · ${formatPesoBudget(event.gift_budget)}`;
+  document.getElementById('secret-event-name').textContent = brandTitle;
 
   populateBrandingForm(siteConfig, brandTitle);
 
@@ -503,16 +553,25 @@ async function refreshOverview() {
   const readyWishlists = accounts.filter((a) => a.has_completed_wishlist).length;
   const viewedCount = accounts.filter((a) => a.has_viewed_assignment).length;
 
+  // Main Console KPIs
   document.getElementById('admin-kpi-accounts').textContent = String(accounts.length);
   document.getElementById('admin-kpi-roles').textContent = `${orgCount} hosts · ${wisherCount} wishers`;
   document.getElementById('admin-kpi-draw').textContent =
     event.event_status === 'locked' ? 'Locked' : event.event_status === 'drawn' ? 'Drawn' : 'Open';
-  document.getElementById('admin-kpi-viewed').textContent =
+  document.getElementById('admin-kpi-draw-sub').textContent =
+    event.event_status === 'open' ? 'Awaiting organizer draw' : 'Official draw active';
+  document.getElementById('admin-kpi-wl-ready').textContent = `${readyWishlists}/${accounts.length}`;
+  document.getElementById('admin-kpi-budget').textContent = formatPesoBudget(event.gift_budget);
+  document.getElementById('admin-kpi-venue').textContent = event.venue || 'Party venue';
+
+  // Secret Oversight KPIs
+  document.getElementById('secret-kpi-matches').textContent = String(drawAssignments.length);
+  document.getElementById('secret-kpi-viewed').textContent =
     drawAssignments.length ? `${viewedCount}/${accounts.length} viewed` : 'Not drawn yet';
-  document.getElementById('admin-kpi-wishes').textContent = String(wishlistItems.length);
-  document.getElementById('admin-kpi-wl-ready').textContent = `${readyWishlists}/${accounts.length} ready`;
-  document.getElementById('admin-kpi-activity').textContent = String(socialPosts.length + secretChats.length);
-  document.getElementById('admin-kpi-activity-sub').textContent = `${socialPosts.length} posts · ${secretChats.length} chats`;
+  document.getElementById('secret-kpi-wishes').textContent = String(wishlistItems.length);
+  document.getElementById('secret-kpi-wl-ready').textContent = `${readyWishlists}/${accounts.length} ready`;
+  document.getElementById('secret-kpi-posts').textContent = String(socialPosts.length);
+  document.getElementById('secret-kpi-chats').textContent = String(secretChats.length);
 
   document.getElementById('admin-reset-draw-btn').disabled = drawAssignments.length === 0;
 
@@ -622,7 +681,9 @@ loginForm?.addEventListener('submit', async (e) => {
     adminToken = await db.verifyAdminPasscode(passcodeInput.value);
     passcodeInput.value = '';
     soundFX.playChime();
-    setAuthState(true);
+    viewMode = openSecretAfterUnlock ? 'secret' : 'console';
+    openSecretAfterUnlock = false;
+    renderActiveView();
     await refreshOverview();
   } catch (err) {
     showLoginError(err.message || 'Invalid admin passcode.');
@@ -636,15 +697,21 @@ lockBtn?.addEventListener('click', () => {
   db.logoutAdmin(adminToken);
   adminToken = null;
   cachedOverview = null;
-  setAuthState(false);
+  viewMode = 'console';
+  openSecretAfterUnlock = false;
+  clearAlerts();
   clearLoginError();
+  renderActiveView();
 });
 
-document.getElementById('admin-refresh-btn')?.addEventListener('click', async () => {
+async function handleRefreshClick() {
   await refreshOverview();
   soundFX.playTick();
   showSuccess('Activity refreshed.');
-});
+}
+
+document.getElementById('admin-refresh-btn')?.addEventListener('click', handleRefreshClick);
+document.getElementById('secret-refresh-btn')?.addEventListener('click', handleRefreshClick);
 
 document.getElementById('admin-reset-draw-btn')?.addEventListener('click', () => {
   modalTitle.textContent = 'Reset Secret Santa Draw?';
@@ -704,9 +771,12 @@ searchInput?.addEventListener('input', renderAccountsTable);
 roleFilter?.addEventListener('change', renderAccountsTable);
 
 window.addEventListener('storage', (e) => {
+  if (e.key === 'ssk_demo_db_v4') {
+    syncStoredHeaderBranding();
+  }
   if (adminToken && (e.key === 'ssk_demo_db_v4' || e.key === 'ssk_session_v1')) {
     refreshOverview();
   }
 });
 
-setAuthState(false);
+renderActiveView();
